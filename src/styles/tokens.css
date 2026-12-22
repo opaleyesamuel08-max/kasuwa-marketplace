@@ -1,0 +1,31 @@
+:root {
+  --brand-green: #0B6E4F;
+  --brand-green-hover: #08563E;
+  --brand-green-soft: #E8F5EF;
+
+  --brand-orange: #FF7A00;
+  --brand-orange-hover: #E66A00;
+  --brand-orange-soft: #FFF3E6;
+
+  --flash-crimson: #E11D48;
+  --brand-gold: #FBBF24;
+
+  --text-primary: #111827;
+  --text-secondary: #4B5563;
+  --text-muted: #9CA3AF;
+
+  --border: #E5E7EB;
+  --surface: #FFFFFF;
+  --background: #F6F7F5;
+
+  --success: #16A34A;
+  --warning: #D97706;
+  --danger: #DC2626;
+  --info: #2563EB;
+
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-modal: 14px;
+
+  --container-width: 1280px;
+}
