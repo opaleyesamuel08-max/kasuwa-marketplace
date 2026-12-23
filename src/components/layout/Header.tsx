@@ -13,10 +13,11 @@ import Logo from "./Logo";
 import SearchBar from "./SearchBar";
 import { useShop } from "@/stores/shop";
 export default function Header() {
-  const { city, open, saved } = useShop();
+  const { city, open, saved, cart } = useShop();
+  const units = cart.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <>
-      <header className="sticky top-0 z-30 bg-white border-b border-gray-200">
+      <header className="sticky top-0 z-30 bg-primary text-white">
         <div className="container mast">
           <Logo />
           <button
@@ -44,7 +45,7 @@ export default function Header() {
             </button>
             <button onClick={() => open("Cart")} aria-label="Shopping cart">
               <ShoppingCart />
-              Cart <small>0</small>
+              Cart <small aria-live="polite">{units}</small>
             </button>
           </div>
         </div>

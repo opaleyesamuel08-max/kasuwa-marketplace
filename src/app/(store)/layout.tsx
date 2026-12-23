@@ -1,11 +1,12 @@
 "use client";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { CatalogueContext, loadCatalogue } from "@/api/catalogue";
 import { useShop } from "@/stores/shop";
 import AnnouncementBar from "@/components/layout/AnnouncementBar";
+import Logo from "@/components/layout/Logo";
 import Header from "@/components/layout/Header";
 import CategoryNav from "@/components/layout/CategoryNav";
 import Footer from "@/components/layout/Footer";
@@ -21,6 +22,24 @@ export default function Store({ children }: { children: ReactNode }) {
   const [offline, set] = useState(false);
   const { notice, tell, open } = useShop();
   const path = usePathname();
+  const owner = useShop((s) => s.owner);
+  const cache = useQueryClient();
+  const simple = path.startsWith("/checkout");
+  useEffect(() => {
+    function changed(e: StorageEvent) {
+      if (e.key === "kasuwa-market-v2") {
+        void cache.invalidateQueries({ queryKey: ["market", owner] });
+        void cache.invalidateQueries({ queryKey: ["catalogue"] });
+      }
+      if (
+        e.key === "kasuwa-shop" &&
+        JSON.parse(e.newValue || "null")?.state?.owner !== owner
+      )
+        location.reload();
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [cache, owner]);
   useEffect(() => {
     open("");
   }, [path, open]);
@@ -42,7 +61,7 @@ export default function Store({ children }: { children: ReactNode }) {
   }, [notice, tell]);
   if (!data)
     return isError ? (
-      <main className="container py-24">
+      <main key={owner} className="container py-24">
         <h1>Unable to load Kasuwa</h1>
         <p>
           Check your connection and allow service workers on localhost or HTTPS.
@@ -63,13 +82,25 @@ export default function Store({ children }: { children: ReactNode }) {
       {offline && (
         <p role="status">You’re offline. Showing the last loaded catalogue.</p>
       )}
-      <AnnouncementBar />
-      <Header />
-      <CategoryNav />
-      <main className="container py-4 space-y-5" id="content">
+      {simple ? (
+        <header className="bg-primary text-white py-4">
+          <div className="container toolbar">
+            <Logo />
+            <span>Demo checkout</span>
+            <Link href="/cart">Cart</Link>
+          </div>
+        </header>
+      ) : (
+        <>
+          <AnnouncementBar />
+          <Header />
+          <CategoryNav />
+        </>
+      )}
+      <main key={owner} className="container py-4 space-y-5" id="content">
         {children}
       </main>
-      <Footer />
+      {!simple && <Footer />}
       {notice && (
         <div className="toast" role="status">
           {notice}

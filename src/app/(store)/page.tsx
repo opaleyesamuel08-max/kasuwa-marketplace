@@ -12,6 +12,7 @@ import {
   TicketPercent,
 } from "lucide-react";
 import { Rail, Stores } from "@/components/commerce/Products";
+import { homeRails } from "@/lib/selection";
 import Hero from "@/features/Hero";
 import { useCatalogue, brandPath } from "@/api/catalogue";
 import { useShop } from "@/stores/shop";
@@ -30,9 +31,7 @@ export default function Home() {
   const { products, categories, brands } = useCatalogue();
   const recent = useShop((s) => s.recent);
   const viewed = recent.flatMap((id) => products.filter((p) => p.id === id));
-  const groups = categories.map((c) =>
-    products.filter((p) => p.category === c.slug),
-  );
+  const rails = homeRails(products, viewed);
   return (
     <>
       <h1 className="sr-only">Kasuwa Marketplace</h1>
@@ -47,12 +46,7 @@ export default function Home() {
           </Link>
         ))}
       </nav>
-      <Rail
-        title="Flash Sales"
-        href="/flash-sales"
-        flash
-        items={products.filter((p) => p.flash)}
-      />
+      <Rail title="Flash Sales" href="/flash-sales" flash items={rails.flash} />
       <section className="blockBox">
         <div className="sectionHead">
           <h2>Shop by category</h2>
@@ -66,47 +60,33 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <Rail
-        title="Top selling items"
-        href="/search"
-        items={products.slice(12)}
-      />
+      <Rail title="Top selling items" href="/search" items={rails.top} />
       <Link className="strip" href="/deals">
         Featured deals · Up to 50% off <span>Explore deals →</span>
       </Link>
       <Rail
         title="Deals under ₦10,000"
-        items={products.filter((p) => p.price < 10000 && p.oldPrice)}
+        items={rails.cheap}
         href="/deals?max=9999"
       />
       <Rail
         title="Phones and tablets"
-        items={groups[0]}
+        items={rails.phones}
         href="/c/phones-tablets"
       />
       <Link className="strip" href="/c/home-office">
         Refresh your home <span>Shop furniture →</span>
       </Link>
-      <Rail title="Appliances" items={groups[3]} href="/c/appliances" />
+      <Rail title="Appliances" items={rails.appliances} href="/c/appliances" />
       <Rail
         title="Fashion deals"
-        items={groups[4].filter((p) => p.oldPrice)}
+        items={rails.fashion}
         href="/deals?category=fashion"
       />
       <Link className="strip" href="/c/supermarket">
         Fresh market picks <span>Shop grocery →</span>
       </Link>
-      <Rail
-        title="Recommended for you"
-        items={
-          viewed.length
-            ? products.filter(
-                (p) =>
-                  p.category === viewed[0].category && !recent.includes(p.id),
-              )
-            : products.slice(20)
-        }
-      />
+      <Rail title="Recommended for you" items={rails.recommended} />
       <Stores />
       <Rail title="Recently viewed" items={viewed} />
       <section className="blockBox">

@@ -10,6 +10,9 @@ import { Rail, Stores } from "@/components/commerce/Products";
 import Missing from "@/app/not-found";
 import Catalogue, { Flash } from "./Catalogue";
 import Detail from "./Detail";
+import CartSummary from "@/components/commerce/CartSummary";
+import Checkout from "./Checkout";
+import { OrderView, Tracker } from "./Orders";
 function Compare() {
   const { compare, toggle } = useShop();
   const { products } = useCatalogue();
@@ -53,7 +56,7 @@ function Compare() {
             <tr
               key={k}
               className={
-                new Set(rows.map((r) => r[k])).size > 1 ? "bg-emerald-50" : ""
+                new Set(rows.map((r) => r[k])).size > 1 ? "bg-primary-soft" : ""
               }
             >
               <th>{k}</th>
@@ -75,27 +78,42 @@ const pages: Record<string, string> = {
   privacy:
     "Browsing history, preferences and saved items stay in this browser. Use Account → Reset demo data to clear them. Please use sample details only.",
   "returns-policy":
-    "Eligible items can be returned free within seven days of delivery. Keep the original packaging and accessories. Return requests will be available in the customer dashboard in Phase 2.",
+    "Eligible items can be returned free within seven days of delivery. Keep the original packaging and accessories. Request a return from your account within seven days of delivery.",
   "shipping-info":
     "Choose your city to preview delivery dates. Lagos orders from ₦25,000 qualify for free delivery. Otherwise pickup starts at ₦650 and door delivery at ₦1,500.",
   track:
     "Order number and phone tracking will be available with simulated orders in Phase 2.",
 };
 const topics: Record<string, string> = {
-  orders: "Cart, checkout and order tracking are planned for Phase 2.",
+  orders: "Open your cart to check out, then track your reference in Orders.",
   payments: "Payments will be simulated. Never enter real banking details.",
   delivery: pages["shipping-info"],
   returns: pages["returns-policy"],
-  account:
-    "Saved products are kept on this device. Sign-in arrives in Phase 2.",
+  account: "Sign in with a demo account to view your orders and saved items.",
   selling: "Visit Sell on Kasuwa to preview registration steps.",
-  vouchers: "Applying a voucher requires the Phase 2 cart.",
+  vouchers: "Enter KASUWA10 in the cart on purchases of at least ₦5,000.",
 };
 export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
   const { products, categories, sellers, brands } = useCatalogue();
   const { toggle, following, open, tell } = useShop();
   const [query, set] = useState("");
   const tab = useSearchParams().get("tab") || "Home";
+  if (area === "cart")
+    return (
+      <>
+        <h1>Shopping cart</h1>
+        <CartSummary full />
+      </>
+    );
+  if (area === "checkout")
+    return id === "success" && sub ? (
+      <OrderView number={sub} confirmation />
+    ) : !id ? (
+      <Checkout />
+    ) : (
+      <Missing />
+    );
+  if (area === "track") return <Tracker />;
   if (area === "p") {
     const p = products.find((x) => x.slug === id);
     return p ? <Detail key={p.id} p={p} /> : <Missing />;

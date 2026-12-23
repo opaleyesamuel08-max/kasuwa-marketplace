@@ -12,42 +12,36 @@ import {
 } from "lucide-react";
 import { Departments } from "@/components/layout/CategoryNav";
 import { useShop } from "@/stores/shop";
-import { image } from "@/lib/format";
 const slides = [
   [
-    "SOUND WEEK",
-    "Big sound.\nBetter prices.",
+    "Tech deals",
+    "Upgrade your\nsound.",
     "Save up to 50% on wireless audio",
-    "/c/electronics",
-    1,
+    "electronics",
   ],
   [
-    "MOBILE DAYS",
-    "A smarter\nupgrade.",
-    "Shop 5G phones from ₦189,500",
-    "/c/phones-tablets",
-    0,
+    "Style edit",
+    "Fresh fits.\nEvery day.",
+    "Fashion finds from ₦8,500",
+    "fashion",
   ],
   [
-    "STYLE EDIT",
-    "Step into\nthe season.",
-    "Everyday fashion from ₦8,500",
-    "/c/fashion",
-    20,
+    "Kitchen essentials",
+    "Cook smarter.",
+    "Air fryers, blenders and more",
+    "appliances",
   ],
   [
-    "KITCHEN PICKS",
-    "Cook more.\nSpend less.",
-    "Find deals on kitchen essentials",
-    "/c/appliances",
-    3,
+    "Market fresh",
+    "Fill your\nbasket.",
+    "Fresh picks from local markets",
+    "supermarket",
   ],
   [
-    "WORK & STUDY",
-    "Make space\nfor ideas.",
-    "Discover laptops and accessories",
-    "/c/computing",
-    2,
+    "Beauty edit",
+    "Glow your\nown way.",
+    "Daily skincare from ₦4,600",
+    "health-beauty",
   ],
 ] as const;
 export default function Hero() {
@@ -85,24 +79,27 @@ export default function Hero() {
       >
         <div ref={ref} className="overflow-hidden h-full">
           <div className="flex h-full">
-            {slides.map(([tag, title, copy, url, n], i) => (
+            {slides.map(([tag, title, copy, category], i) => (
               <div
                 key={tag}
                 className={"slide theme" + i}
                 aria-hidden={current !== i}
               >
                 <Image
-                  src={i ? image(n) : "/images/sound.webp"}
+                  src={"/images/hero-" + i + ".webp"}
                   alt=""
                   fill
-                  unoptimized
+                  sizes="(max-width: 930px) 100vw, 800px"
                   priority={!i}
                 />
                 <div>
                   <small>{tag}</small>
                   <h2>{title}</h2>
                   <p>{copy}</p>
-                  <Link tabIndex={current === i ? 0 : -1} href={url}>
+                  <Link
+                    tabIndex={current === i ? 0 : -1}
+                    href={"/c/" + category}
+                  >
                     Shop now <ChevronRight size={18} />
                   </Link>
                 </div>

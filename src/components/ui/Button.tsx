@@ -8,7 +8,7 @@ export default function Button({
   return (
     <button
       type={type}
-      className={`rounded-[var(--radius-input)] bg-primary px-4 py-2 font-semibold text-surface enabled:hover:bg-[var(--brand-green-hover)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`rounded-[var(--radius-input)] bg-primary px-4 py-2 font-semibold text-surface enabled:hover:bg-[var(--brand-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       {...props}
     />
   );

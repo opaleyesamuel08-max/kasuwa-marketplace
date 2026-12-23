@@ -1,10 +1,19 @@
 @import "tailwindcss";
 @import "../styles/store.css";
+@import "../styles/customer.css";
 @import "../styles/tokens.css";
 
 @theme inline {
-  --color-primary: var(--brand-green);
-  --color-accent: var(--brand-orange);
+  --color-royal: var(--royal);
+  --color-primary-soft: var(--brand-primary-soft);
+  --color-primary-hover: var(--brand-primary-hover);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-accent-soft: var(--brand-accent-soft);
+  --color-line: var(--border);
+  --color-flash: var(--flash-crimson);
+  --color-secondary: var(--text-secondary);
+  --color-primary: var(--brand-primary);
+  --color-accent: var(--brand-accent);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-foreground: var(--text-primary);

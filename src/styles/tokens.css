@@ -1,31 +1,47 @@
 :root {
-  --brand-green: #0B6E4F;
-  --brand-green-hover: #08563E;
-  --brand-green-soft: #E8F5EF;
+  --brand-primary: #071d49;
+  --brand-primary-hover: #04132d;
+  --brand-primary-soft: #eaf0ff;
 
-  --brand-orange: #FF7A00;
-  --brand-orange-hover: #E66A00;
-  --brand-orange-soft: #FFF3E6;
+  --brand-accent: #ffd600;
+  --brand-accent-hover: #e6bf00;
+  --brand-accent-soft: #fff8d6;
 
-  --flash-crimson: #E11D48;
-  --brand-gold: #FBBF24;
+  --flash-crimson: #e11d48;
+  --brand-gold: var(--brand-accent);
+  --royal: #1646b8;
+  --deal-ink: #b71039;
+  --deal-soft: #fff0f4;
+  --shadow: 0 2px 8px rgb(7 29 73 / 6%);
+  --shadow-raised: 0 8px 24px rgb(7 29 73 / 12%);
+  --line: 1px solid var(--border);
 
   --text-primary: #111827;
-  --text-secondary: #4B5563;
-  --text-muted: #9CA3AF;
+  --text-secondary: #4b5563;
+  --text-muted: #64748b;
 
-  --border: #E5E7EB;
-  --surface: #FFFFFF;
-  --background: #F6F7F5;
+  --border: #e2e8f0;
+  --surface: #ffffff;
+  --background: #f4f6fa;
 
-  --success: #16A34A;
-  --warning: #D97706;
-  --danger: #DC2626;
-  --info: #2563EB;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --info: #2563eb;
 
   --radius-input: 6px;
   --radius-card: 10px;
   --radius-modal: 14px;
 
   --container-width: 1280px;
+}
+/* Opt-in surfaces for future dashboard shells. Storefront stays light. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #112853;
+  --background: var(--brand-primary-hover);
+  --border: #486389;
+  --text-primary: #ffffff;
+  --text-secondary: #cfdbf5;
+  --text-muted: #adc0de;
 }

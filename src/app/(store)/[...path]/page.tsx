@@ -57,11 +57,11 @@ export default async function Page({ params }: Props) {
       : []),
   ];
   if (
-    !/^(c|brand|store|p|search|deals|flash-sales|compare|official-stores|sell|track|help|shipping-info|about|privacy|terms|returns-policy)$/.test(
+    !/^(cart|checkout|c|brand|store|p|search|deals|flash-sales|compare|official-stores|sell|track|help|shipping-info|about|privacy|terms|returns-policy)$/.test(
       area,
     ) ||
     path.length >
-      (area === "c"
+      (area === "c" || area === "checkout"
         ? 3
         : ["store", "brand", "p", "help"].includes(area)
           ? 2

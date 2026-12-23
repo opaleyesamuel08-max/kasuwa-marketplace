@@ -89,7 +89,7 @@ export default function SearchBar() {
         aria-expanded={show && !!options.length}
         aria-controls="suggestions"
         aria-activedescendant={active >= 0 ? "suggest-" + active : undefined}
-        placeholder="Search products, brands and more"
+        placeholder="Search products or brands"
         aria-label="Search products"
         value={q}
         onFocus={() => display(true)}

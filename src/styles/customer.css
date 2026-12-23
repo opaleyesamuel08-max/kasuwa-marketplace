@@ -1,0 +1,388 @@
+/* Shopping and customer surfaces */
+.narrow,
+.authGrid {
+  max-width: 620px;
+  margin: 32px auto;
+}
+.split,
+.authGrid,
+.dashboard {
+  display: grid;
+  gap: 22px;
+  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 35%);
+}
+.authGrid {
+  grid-template-columns: 1fr 1fr;
+  max-width: 920px;
+}
+.authGrid > form:only-child {
+  grid-column: 1/-1;
+  width: min(100%, 560px);
+  margin: auto;
+}
+.panel,
+.welcome,
+.accountMenu,
+.stats a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 16px;
+  background: var(--surface);
+  padding: clamp(16px, 2vw, 28px);
+  border: var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+}
+.panel a:not(.buy, .action),
+.panel button:not(.buy, .action) {
+  color: var(--royal);
+  font-weight: 600;
+}
+.panel a:not(.buy, .action):hover {
+  text-decoration: underline;
+}
+.panel .toolbar {
+  gap: 16px;
+}
+.panel :is(label, small) {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.panel label {
+  display: block;
+  font-weight: 600;
+}
+.panel label:has(input[type="checkbox"]) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.panel :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-weight: 400;
+}
+.panel textarea {
+  min-height: 100px;
+}
+.fields,
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.flow button:not(.action, .buy) {
+  min-height: 36px;
+}
+.note,
+.bubble {
+  background: var(--brand-primary-soft);
+  border-radius: 8px;
+  color: var(--brand-primary);
+  padding: 14px;
+  font-size: 14px;
+}
+.bubble {
+  margin-bottom: 6px;
+}
+[role="alert"] {
+  font-weight: 600;
+  color: var(--deal-ink);
+}
+[role="alert"]:empty {
+  display: none;
+}
+.split aside {
+  position: sticky;
+  top: 100px;
+}
+.breakdown {
+  display: grid;
+  gap: 10px;
+  margin-block: 10px;
+}
+.breakdown div,
+.demoRow,
+.stepper,
+.inlineForm,
+.steps,
+.identity,
+.panel label.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.breakdown div,
+.demoRow {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.breakdown div:last-child {
+  border-top: var(--line);
+  padding-top: 12px;
+  font-size: 19px;
+  color: var(--brand-primary);
+}
+.demoRow {
+  padding: 12px 0;
+  border-bottom: var(--line);
+  text-align: left;
+}
+.demoRow b {
+  font-size: 12px;
+  background: var(--brand-primary-soft);
+  padding: 6px;
+  border-radius: 8px;
+}
+.stepper {
+  border: var(--line);
+  border-radius: 8px;
+  max-width: max-content;
+  margin-top: 10px;
+}
+.stepper button {
+  width: 40px;
+  height: 40px;
+}
+.cartLine a {
+  display: block;
+  font-weight: 600;
+}
+.cartLine span {
+  margin: 4px 0;
+}
+.cartLine > div {
+  overflow-wrap: anywhere;
+}
+.cartLine > button {
+  width: 32px;
+  min-height: 44px;
+}
+.inlineForm input {
+  flex: 1;
+  min-width: 0;
+}
+.inlineForm .action {
+  align-self: end;
+}
+.panel label.choice {
+  padding: 14px;
+  cursor: pointer;
+  border-radius: 10px;
+  border: var(--line);
+}
+.panel label.choice:has(:checked) {
+  border-color: var(--royal);
+  background: var(--brand-primary-soft);
+  color: var(--brand-primary);
+}
+.panel label.choice:has(:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.choice small,
+.identity small {
+  display: block;
+}
+.steps {
+  justify-content: center;
+  gap: 0;
+  counter-reset: step;
+  margin-block: 14px;
+}
+.steps li {
+  font-size: 14px;
+  padding: 12px 20px;
+  border-bottom: 3px solid var(--border);
+}
+.steps [aria-current] {
+  color: var(--royal);
+  font-weight: 700;
+  border-color: var(--royal);
+}
+.optionLink {
+  display: block;
+  color: var(--royal);
+  font-size: 12px;
+  line-height: 32px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-inline: 10px;
+}
+.dashboard {
+  grid-template-columns: 230px minmax(0, 1fr);
+}
+.accountMenu,
+.welcome {
+  background: var(--brand-primary);
+  color: white;
+}
+.welcome {
+  background: linear-gradient(110deg, var(--brand-primary), var(--royal));
+  padding: 32px;
+}
+.welcome small,
+.accountMenu h3 {
+  color: var(--brand-accent);
+}
+.welcome h1 {
+  color: white;
+}
+.accountMenu {
+  padding: 14px;
+}
+.accountMenu h3 {
+  font: 700 12px var(--font-inter);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 14px 10px 6px;
+}
+.accountMenu a,
+.accountMenu button {
+  display: block;
+  color: white;
+  text-transform: capitalize;
+  font-size: 14px;
+  padding: 9px 10px;
+  border-radius: 6px;
+}
+.accountMenu a:hover,
+.accountMenu button:hover {
+  background: var(--royal);
+}
+.accountMenu :is(a, button):focus-visible {
+  outline-color: var(--brand-accent);
+}
+.accountMenu [aria-current="page"] {
+  background: var(--brand-accent);
+  color: var(--brand-primary);
+}
+.accountMenu select {
+  display: none;
+}
+.identity strong {
+  width: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand-accent);
+  color: var(--brand-primary);
+  text-align: center;
+  font-size: 20px;
+  line-height: 40px;
+}
+.identity span {
+  min-width: 0;
+  font-weight: 650;
+}
+.identity small {
+  font-size: 12px;
+  font-weight: 400;
+}
+.stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stats a {
+  padding: 16px;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+.stats a:hover {
+  border-color: var(--royal);
+}
+.stats b {
+  font-size: 20px;
+  color: var(--brand-primary);
+}
+.timeline li {
+  padding: 10px 14px;
+  border-left: 3px solid var(--royal);
+  font-size: 14px;
+}
+.timeline li:last-child {
+  background: var(--brand-primary-soft);
+}
+@media (max-width: 1040px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 767px) {
+  .split,
+  .authGrid,
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .steps li {
+    font-size: 11px;
+    padding: 10px 5px;
+  }
+  .accountMenu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .accountMenu nav {
+    display: none;
+  }
+  .accountMenu select {
+    display: block;
+    grid-column: 1/-1;
+    grid-row: 2;
+    text-transform: capitalize;
+  }
+  .split aside {
+    position: static;
+  }
+  .authGrid,
+  .narrow {
+    margin-top: 0;
+  }
+  .welcome {
+    padding: 22px;
+  }
+  .cartLine {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .stack .cartLine a {
+    min-height: 0;
+  }
+  .panel {
+    font-size: 14px;
+  }
+  .panel,
+  .flow {
+    gap: 12px;
+  }
+}
+@media print {
+  header,
+  nav,
+  footer,
+  .accountMenu,
+  button,
+  .chat,
+  form,
+  .promo {
+    display: none !important;
+  }
+  .dashboard,
+  .split {
+    display: block;
+  }
+}

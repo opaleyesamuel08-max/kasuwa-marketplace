@@ -18,6 +18,6 @@ export function metadataFor([area, id, sub]: string[]) {
     p,
     c,
     name,
-    photo: p?.images[0] || (c ? image(c.image) : "/images/sound.webp"),
+    photo: p?.images[0] || (c ? image(c.image) : "/images/hero-0.webp"),
   };
 }

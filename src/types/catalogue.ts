@@ -14,6 +14,7 @@ export type Seller = {
   city: string;
 };
 export type Variant = {
+  options: Record<string, string>;
   sku: string;
   price: number;
   stock: number;
@@ -22,6 +23,7 @@ export type Variant = {
   image: string;
 };
 export type Product = {
+  family: string;
   id: string;
   slug: string;
   name: string;

@@ -1,3 +1,7 @@
+import { useMarket, roles } from "@/api/market";
+import { useRouter } from "next/navigation";
+import CartSummary from "../commerce/CartSummary";
+import Logo from "./Logo";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -7,45 +11,7 @@ import { useCatalogue, productPath } from "@/api/catalogue";
 import Dialog from "../ui/Dialog";
 import { Departments } from "./CategoryNav";
 import { formatNaira } from "@/lib/format";
-const locations: Record<string, string> = {
-  Lagos: "Ikeja,Lekki,Yaba,Lagos",
-  Adamawa: "Yola",
-  "Akwa Ibom": "Uyo",
-  Bauchi: "Bauchi",
-  Bayelsa: "Yenagoa",
-  Benue: "Makurdi",
-  Borno: "Maiduguri",
-  "Cross River": "Calabar",
-  Ebonyi: "Abakaliki",
-  Ekiti: "Ado Ekiti",
-  Gombe: "Gombe",
-  Imo: "Owerri",
-  Jigawa: "Dutse",
-  Katsina: "Katsina",
-  Kebbi: "Birnin Kebbi",
-  Kogi: "Lokoja",
-  Kwara: "Ilorin",
-  Nasarawa: "Lafia",
-  Niger: "Minna",
-  Ondo: "Akure",
-  Osun: "Osogbo",
-  Plateau: "Jos",
-  Sokoto: "Sokoto",
-  Taraba: "Jalingo",
-  Yobe: "Damaturu",
-  Zamfara: "Gusau",
-  FCT: "Abuja,Gwarinpa",
-  Rivers: "Port Harcourt,Bonny",
-  Oyo: "Ibadan,Ogbomoso",
-  Kano: "Kano",
-  Enugu: "Enugu,Nsukka",
-  Kaduna: "Kaduna,Zaria",
-  Ogun: "Abeokuta,Ota",
-  Edo: "Benin City",
-  Anambra: "Awka,Onitsha",
-  Abia: "Aba,Umuahia",
-  Delta: "Asaba,Warri",
-};
+import { locations } from "@/lib/locations";
 function Location() {
   const { city, state, update, open } = useShop();
   const [region, set] = useState(state);
@@ -131,6 +97,8 @@ export default function Footer() {
   } = useShop();
   const { products } = useCatalogue();
   const path = usePathname();
+  const router = useRouter();
+  const { user, person, switchTo } = useMarket();
   const [simulate, set] = useState(false);
   useEffect(() => set(!!localStorage.getItem("simulate")), []);
   return (
@@ -138,7 +106,9 @@ export default function Footer() {
       <footer>
         <div className="container">
           <section>
+            <Logo />
             <h2>Get Kasuwa deals</h2>
+            <p>New arrivals and special offers in your inbox.</p>
             {newsletter ? (
               <p role="status">You’re on the demo list.</p>
             ) : (
@@ -232,7 +202,9 @@ export default function Footer() {
                 open("");
             }}
           >
-            {panel === "Categories" ? (
+            {panel === "Cart" ? (
+              <CartSummary />
+            ) : panel === "Categories" ? (
               <Departments drawer />
             ) : panel === "Delivery location" ? (
               <Location />
@@ -260,7 +232,46 @@ export default function Footer() {
               )
             ) : panel === "Account" ? (
               <>
-                <p>Sign in and registration arrive in Phase 2.</p>
+                {user ? (
+                  <>
+                    <b>{user.name}</b>
+                    <Link href={roles(user.role)}>
+                      {user.role === "customer"
+                        ? "My account"
+                        : "Role overview"}
+                    </Link>
+                    {user.role === "customer" && (
+                      <>
+                        <Link href="/account/orders">Orders</Link>
+                        <Link href="/account/wallet">
+                          Wallet · {formatNaira(person.wallet)}
+                        </Link>
+                        <Link href="/account/vouchers">Vouchers</Link>
+                        <Link href="/account/notifications">
+                          Notifications (
+                          {person.notifications.filter((n) => !n.read).length})
+                        </Link>
+                      </>
+                    )}
+                    <button
+                      onClick={() => {
+                        switchTo("guest");
+                        router.replace("/");
+                      }}
+                    >
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link className="action" href="/login">
+                      Sign in
+                    </Link>
+                    <Link href="/register">Create account</Link>
+                  </>
+                )}
+                <Link href="/login">Switch account</Link>
+                <Link href="/cart">Shopping cart</Link>
                 <button onClick={() => open("Saved items")}>
                   Saved items ({saved.length})
                 </button>
@@ -300,9 +311,9 @@ export default function Footer() {
             ) : panel === "Get the app" ? (
               "This demo is web only. Use your browser’s Add to Home Screen option."
             ) : panel === "Size guide" ? (
-              "Chest measurements · M 96 cm · L 104 cm · XL 112 cm. Shoes use EU sizes."
+              "Chest measurements · XS 80 cm · S 88 cm · M 96 cm · L 104 cm · XL 112 cm · XXL 120 cm. Trousers use waist inches, children’s sizes use age and shoes use EU sizes."
             ) : (
-              "Cart, checkout and customer accounts arrive in Phase 2. Save products with the heart to revisit them."
+              "Use Checkout in your cart to simulate a purchase."
             )}
           </div>
         </Dialog>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Heart,
+  Star,
   ChevronLeft,
   ChevronRight,
   ShoppingCart,
@@ -52,8 +53,16 @@ export function Save({ id }: { id: string }) {
     </button>
   );
 }
-export function Card({ p }: { p: Product }) {
-  const { open } = useShop();
+export function Card({ p, move = false }: { p: Product; move?: boolean }) {
+  const { add, update } = useShop.getState();
+  const variant = p.variants.find((v) => v.stock);
+  function quickAdd() {
+    if (!variant) return;
+    const before = useShop.getState().cart;
+    add({ product: p, variant, quantity: 1 });
+    if (move && before !== useShop.getState().cart)
+      update({ saved: useShop.getState().saved.filter((x) => x !== p.id) });
+  }
   return (
     <article className={"product" + (!p.stock ? " sold" : "")}>
       <Link href={productPath(p)}>
@@ -66,7 +75,6 @@ export function Card({ p }: { p: Product }) {
               height={312}
               sizes="(max-width:640px) 44vw, 210px"
               alt={i ? "" : p.name}
-              unoptimized
             />
           ))}
           <div className="badges">
@@ -94,25 +102,34 @@ export function Card({ p }: { p: Product }) {
           </div>
           <p>{p.name}</p>
           <Price product={p} />
-          <small>⭐ {p.rating} (5)</small>
+          <small className="rating">
+            <Star size={15} fill="currentColor" /> <b>{p.rating.toFixed(1)}</b>{" "}
+            (5 reviews)
+          </small>
           {p.flash && (
             <div className="stock">
               {p.stock} items left
-              <progress value={p.stock} max={50} />
+              <progress aria-label="Remaining stock" value={p.stock} max={50} />
             </div>
           )}
         </div>
       </Link>
       <Save id={p.id} />
-      <button
-        disabled={!p.stock}
-        aria-label="Add to cart"
-        className="buy compact"
-        onClick={() => open("Cart")}
-      >
-        <ShoppingCart size={17} />
-        <span>Add to cart</span>
-      </button>
+      {p.stock ? (
+        <>
+          <Link className="optionLink" href={productPath(p) + "#options"}>
+            {Object.values(variant?.options || {}).join(" · ")} ▾
+          </Link>
+          <button className="buy compact" onClick={quickAdd}>
+            <ShoppingCart size={17} />
+            {move ? "Move to cart" : "Add to cart"}
+          </button>
+        </>
+      ) : (
+        <button className="buy compact" disabled>
+          Sold out
+        </button>
+      )}
     </article>
   );
 }
@@ -154,7 +171,7 @@ export function Rail({
           </button>
         ))}
       </div>
-      <div className="rail" ref={ref}>
+      <div className="rail" tabIndex={0} aria-label={title} ref={ref}>
         {items.slice(0, 14).map((p) => (
           <Card p={p} key={p.id} />
         ))}

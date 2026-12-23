@@ -1,3 +1,4 @@
+import { matchOptions, searchMatch } from "@/lib/selection";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
@@ -5,7 +6,7 @@ import { useCatalogue } from "@/api/catalogue";
 import { useShop } from "@/stores/shop";
 import { Card, Rail } from "@/components/commerce/Products";
 import Dialog from "@/components/ui/Dialog";
-import { discount, slug } from "@/lib/format";
+import { discount } from "@/lib/format";
 import type { Product } from "@/types/catalogue";
 function distance(a: string, b: string) {
   let row = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -60,10 +61,12 @@ export default function Catalogue({
     if (k !== "page") next.delete("page");
     router[replace ? "replace" : "push"](path + "?" + next, { scroll: false });
   }
+  const list = get("list").split(",");
   const pool = base.filter(
     (p) =>
+      (!get("list") || list.includes(p.id)) &&
       (!cat || p.category === cat) &&
-      (!q || slug(p.name + " " + p.sub + " " + p.category).includes(slug(q))),
+      (!q || searchMatch(p, q)),
   );
   const results = pool
     .filter(
@@ -78,17 +81,7 @@ export default function Catalogue({
         (!get("official") || p.official) &&
         (!get("seller") || p.seller === get("seller")) &&
         (!get("origin") || p.origin === get("origin")) &&
-        (!get("size") ||
-          p.variants.some((v) => v.size === get("size") && v.stock)) &&
-        ["RAM", "Storage", "Screen", "Colour"].every(
-          (key) =>
-            !get(key) ||
-            p.specs[key] === get(key) ||
-            (key === "Colour" &&
-              p.variants.some((v) => v.colour === get(key))) ||
-            (key === "Storage" &&
-              p.variants.some((v) => v.size === get(key) && v.stock)),
-        ),
+        matchOptions(p, get),
     )
     .sort(sorts[get("sort")] || sorts.Popularity);
   const pages = Math.ceil(results.length / 40);
@@ -117,7 +110,7 @@ export default function Catalogue({
     if (!values.length) return null;
     if (key === "Colour")
       return (
-        <fieldset>
+        <fieldset key={key}>
           <legend>Colour</legend>
           <div className="chips">
             {values.map((colour) => (
@@ -132,7 +125,15 @@ export default function Catalogue({
                 <span
                   className="inline-block size-4 rounded-full border border-gray-400"
                   style={{
-                    backgroundColor: colour === "Natural" ? "tan" : colour,
+                    backgroundColor:
+                      (
+                        {
+                          Burgundy: "#800020",
+                          Grey: "grey",
+                          Peach: "peachpuff",
+                          Mint: "mediumaquamarine",
+                        } as Record<string, string>
+                      )[colour] || colour,
                   }}
                 />
               </button>
@@ -195,7 +196,7 @@ export default function Catalogue({
           aria-label="Maximum price"
           type="range"
           min="0"
-          max="600000"
+          max="1500000"
           step="1000"
           defaultValue={get("max") || 600000}
           key={get("max")}
@@ -241,22 +242,30 @@ export default function Catalogue({
       ))}
       {select("seller", unique(pool.map((p) => p.seller)), "Seller")}
       {select("origin", ["Nigeria", "Abroad"], "Shipped from")}
-      {select(
-        "size",
-        unique(pool.flatMap((p) => p.variants.map((v) => v.size))),
+      {[
         "Size",
-      )}
-      {["RAM", "Storage", "Screen", "Colour"].map((k) =>
+        "RAM",
+        "Storage",
+        "Screen",
+        "Colour",
+        "Capacity",
+        "Weight",
+        "Volume",
+        "Pack",
+        "Fragrance",
+        "Shade",
+        "Finish",
+      ].map((k) =>
         select(
-          k,
+          k === "Size" ? "size" : k,
           unique(
-            pool.flatMap((p) => [
-              p.specs[k],
-              ...(k === "Storage" && p.specs.Storage
-                ? p.variants.filter((v) => v.stock).map((v) => v.size)
-                : []),
-            ]),
+            pool.flatMap((p) =>
+              p.variants
+                .filter((v) => v.stock)
+                .map((v) => v.options[k] ?? p.specs[k]),
+            ),
           ),
+          k,
         ),
       )}
       <button

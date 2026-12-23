@@ -5,8 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Kasuwa",
     start_url: "/",
     display: "standalone",
-    background_color: "#F6F7F5",
-    theme_color: "#0B6E4F",
+    background_color: "#F4F6FA",
+    theme_color: "#071D49",
     icons: [192, 512].map((size) => ({
       src: "/images/icon-" + size + ".png",
       sizes: size + "x" + size,

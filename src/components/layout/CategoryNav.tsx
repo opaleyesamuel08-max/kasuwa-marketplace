@@ -83,7 +83,7 @@ export function Departments({ drawer = false }: { drawer?: boolean }) {
               {s}
             </Link>
           ))}
-          <Image alt="" width={144} height={144} src={image(index)} />
+          <Image alt="" width={144} height={144} src={image(selected.image)} />
         </section>
       )}
     </div>

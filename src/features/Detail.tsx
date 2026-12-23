@@ -1,3 +1,5 @@
+import { useRouter } from "next/navigation";
+import { galleryFor } from "@/lib/selection";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
@@ -98,22 +100,35 @@ function Reviews({ p }: { p: Product }) {
 }
 export default function Detail({ p }: { p: Product }) {
   const { products, sellers, categories } = useCatalogue();
-  const { city, state, open, update, compare, toggle, following, tell } =
+  const { city, state, open, add, update, compare, toggle, following, tell } =
     useShop();
-  const [index, choose] = useState(0),
+  const [index, choose] = useState(() =>
+      Math.max(
+        0,
+        p.variants.findIndex((x) => x.stock),
+      ),
+    ),
     [image, view] = useState(0),
     [quantity, count] = useState(1),
     [modal, show] = useState(""),
     [start, touch] = useState(0),
     [pickup, set] = useState(false);
-  const v = p.variants[index],
-    stock = v?.stock ?? p.stock,
-    price = v?.price ?? p.price;
-  const colours = Array.from(new Set(p.variants.map((x) => x.colour)));
-  const gallery = p.images.slice(index >= 3 ? 5 : 0, index >= 3 ? 10 : 5);
+  const router = useRouter();
+  const v = p.variants[index];
+  const { stock, price } = v;
+  const gallery = galleryFor(v);
+  const chosen = { product: p, variant: v, quantity };
+  const specs = { ...p.specs, ...v.options };
+  const current = {
+    ...p,
+    price,
+    oldPrice: p.oldPrice
+      ? Math.round((p.oldPrice * price) / p.price)
+      : undefined,
+  };
   const seller = sellers.find((s) => s.slug === p.seller)!;
   const related = products.filter(
-    (x) => x.category === p.category && x.id !== p.id,
+    (x) => x.category === p.category && x.family !== p.family && x.stock > 0,
   );
   const url =
     typeof window === "undefined"
@@ -164,8 +179,8 @@ export default function Detail({ p }: { p: Product }) {
                 width={520}
                 height={520}
                 src={gallery[image]}
-                alt={p.name + " " + (v?.size || "")}
-                unoptimized
+                alt={p.name + " " + Object.values(v.options).join(" ")}
+
                 priority
               />
             </button>
@@ -213,62 +228,91 @@ export default function Detail({ p }: { p: Product }) {
               Flash sale ends in <Countdown />
             </div>
           )}
-          <Price product={{ ...p, price }} />
-          {p.oldPrice && price < p.oldPrice && (
-            <b>Save {discount({ ...p, price })}%</b>
+          <Price product={current} />
+          {current.oldPrice && price < current.oldPrice && (
+            <b>Save {discount(current)}%</b>
           )}
           <div>
-            SKU · {v?.sku || p.id} ·{" "}
+            SKU · {v.sku} ·{" "}
             {stock
               ? stock < 6
                 ? "Only " + stock + " left"
                 : "In stock (" + stock + ")"
               : "Sold out"}
           </div>
-          {v && (
-            <div className="chips">
-              {colours.length > 1 &&
-                colours.map((colour, i) => (
-                  <button
-                    key={colour}
-                    onClick={() => {
-                      choose(i * 3 + (index % 3));
-                      view(0);
-                      count(1);
-                    }}
-                    aria-pressed={colour === v.colour}
-                  >
-                    <Image
-                      width={36}
-                      height={36}
-                      alt=""
-                      src={p.images[i * 5]}
-                    />
-                    {colour}
-                  </button>
-                ))}
-              {p.variants.map(
-                (x, i) =>
-                  x.colour === v.colour && (
-                    <button
-                      key={x.sku}
-                      disabled={!x.stock}
-                      aria-pressed={index === i}
-                      onClick={() => {
-                        choose(i);
-                        view(i % 3);
-                        count(1);
-                      }}
-                    >
-                      {x.size}
-                    </button>
-                  ),
-              )}
-              {p.category === "fashion" && (
-                <button onClick={() => open("Size guide")}>Size guide</button>
-              )}
-            </div>
-          )}
+
+          <div id="options" className="scroll-mt-36 space-y-4">
+            {Array.from(new Set(p.variants.map((x) => x.colour))).length >
+              1 && (
+              <fieldset className="variantPicker">
+                <legend>
+                  {["Fragrance", "Shade", "Finish"].find((k) => v.options[k]) ||
+                    "Colour"}
+                </legend>
+                <div className="chips">
+                  {Array.from(new Set(p.variants.map((x) => x.colour))).map(
+                    (colour) => {
+                      const next = p.variants.findIndex(
+                        (x) =>
+                          x.colour === colour && x.size === v.size && x.stock,
+                      );
+                      const sample = p.variants.find(
+                        (x) => x.colour === colour,
+                      )!;
+                      return (
+                        <button
+                          key={colour}
+                          disabled={next < 0}
+                          onClick={() => {
+                            choose(next);
+                            view(0);
+                            count(1);
+                          }}
+                          aria-pressed={colour === v.colour}
+                        >
+                          <Image
+                            width={42}
+                            height={42}
+                            alt=""
+                            src={sample.image}
+                          />
+                          {colour}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </fieldset>
+            )}
+            <fieldset className="variantPicker">
+              <legend>
+                {Object.keys(v.options)[0]}
+                {v.options.RAM ? " · " + v.options.RAM + " RAM" : ""}
+              </legend>
+              <div className="chips">
+                {p.variants.map(
+                  (x, i) =>
+                    x.colour === v.colour && (
+                      <button
+                        key={x.sku}
+                        disabled={!x.stock}
+                        aria-pressed={v.sku === x.sku}
+                        onClick={() => {
+                          choose(i);
+                          count(1);
+                          view(0);
+                        }}
+                      >
+                        {x.size}
+                      </button>
+                    ),
+                )}
+                {p.category === "fashion" && (
+                  <button onClick={() => open("Size guide")}>Size guide</button>
+                )}
+              </div>
+            </fieldset>
+          </div>
           <div className="chips">
             <button
               disabled={quantity <= 1}
@@ -294,7 +338,7 @@ export default function Detail({ p }: { p: Product }) {
             <button
               className="buy"
               disabled={!stock}
-              onClick={() => open("Cart")}
+              onClick={() => add(chosen)}
             >
               Add to cart
             </button>
@@ -302,7 +346,14 @@ export default function Detail({ p }: { p: Product }) {
           <button
             className="buy w-full"
             disabled={!stock}
-            onClick={() => open("Checkout")}
+            onClick={() => {
+              const before = useShop.getState().cart;
+              add(chosen);
+              if (useShop.getState().cart !== before) {
+                open("");
+                router.push("/checkout");
+              }
+            }}
           >
             Buy now
           </button>
@@ -340,7 +391,7 @@ export default function Detail({ p }: { p: Product }) {
       <section className="blockBox p-5 space-y-4">
         <h2>Description</h2>
         <p>{p.description}</p>
-        <Image width={180} height={180} alt={p.name} src={p.images[0]} />
+        <Image width={180} height={180} alt={p.name} src={v.image} />
         <h3>Key features</h3>
         <p>
           {p.sub} · {p.brand} · Ships from {p.origin}
@@ -348,16 +399,10 @@ export default function Detail({ p }: { p: Product }) {
         <h3>Specifications</h3>
         <table>
           <tbody>
-            {Object.entries(p.specs).map(([k, val]) => (
+            {Object.entries(specs).map(([k, val]) => (
               <tr key={k}>
                 <th>{k}</th>
-                <td>
-                  {k === "Colour" && v && colours.length > 1
-                    ? v.colour
-                    : k === "Storage" && v
-                      ? v.size
-                      : val}
-                </td>
+                <td>{val}</td>
               </tr>
             ))}
           </tbody>
@@ -375,9 +420,15 @@ export default function Detail({ p }: { p: Product }) {
         <button
           disabled={!stock || !related[0].stock}
           className="buy"
-          onClick={() => open("Cart")}
+          onClick={() =>
+            add(chosen, {
+              product: related[0],
+              variant: related[0].variants[0],
+              quantity: 1,
+            })
+          }
         >
-          Add both · {formatNaira(price + related[0].price)}
+          Add both · {formatNaira(price * quantity + related[0].price)}
         </button>
       </section>
       <Rail
@@ -393,7 +444,6 @@ export default function Detail({ p }: { p: Product }) {
                 height={800}
                 src={gallery[image]}
                 alt={p.name}
-                unoptimized
               />
               <button onClick={() => view((image + 1) % 5)}>
                 Next image →
