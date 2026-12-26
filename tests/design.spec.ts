@@ -53,6 +53,24 @@ test("Campaign and catalogue images render across storefront widths", async ({
   await page.locator(".buybox .buy").first().click();
   const cart = page.getByRole("dialog");
   await expect(cart).toContainText(/SKU K\d+-\d+/);
-  await expect(cart.getByRole("link", { name: "Checkout" })).toHaveAttribute("href", "/checkout");
+  await expect(cart.getByRole("link", { name: "Checkout" })).toHaveAttribute(
+    "href",
+    "/checkout",
+  );
   expect(failures).toEqual([]);
+});
+
+test("Quick view adds the chosen in-stock SKU on desktop and mobile", async ({
+  page,
+}) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.locator(".rail .optionLink").first().click();
+    const dialog = page.getByRole("dialog", { name: "Quick view" });
+    await dialog.locator("select").selectOption({ index: 1 });
+    await expect(dialog).toContainText("K10001-1");
+    await dialog.getByRole("button", { name: "Add to cart" }).click();
+    await expect(page.getByRole("dialog")).toContainText("SKU K10001-1");
+  }
 });

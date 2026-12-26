@@ -32,7 +32,13 @@ export default function CartSummary({ full = false }: { full?: boolean }) {
   const { person } = useMarket();
   const [error, set] = useState("");
   const totals = quote(cart, products, state, "Standard", voucher, person);
-  const problem = voucherError(voucher, totals.subtotal, person);
+  const problem = voucherError(
+    voucher,
+    totals.subtotal,
+    person,
+    cart,
+    products,
+  );
   function row(line: CartLine, parked = false) {
     const p = products.find((x) => x.id === line.productId);
     const v = p?.variants.find((x) => x.sku === line.sku);
@@ -197,7 +203,13 @@ export default function CartSummary({ full = false }: { full?: boolean }) {
                 const code = String(new FormData(e.currentTarget).get("code"))
                   .trim()
                   .toUpperCase();
-                const message = voucherError(code, totals.subtotal, person);
+                const message = voucherError(
+                  code,
+                  totals.subtotal,
+                  person,
+                  cart,
+                  products,
+                );
                 set(message);
                 if (!message) update({ voucher: code });
               }}

@@ -42,7 +42,7 @@ function Countdown() {
 }
 export default function Checkout() {
   const { cart, state, city, voucher } = useShop();
-  const { products } = useCatalogue();
+  const { products, rules } = useCatalogue();
   const { user, person, place } = useMarket();
   const router = useRouter();
   const [requestId] = useState(id);
@@ -78,7 +78,11 @@ export default function Checkout() {
     payment === "Card" ||
     (payment === "Wallet" && totals.total > person.wallet);
   const noStock = !available(cart, products);
-  const locations = [address.city + " Central", address.city + " Market Road"];
+  const locations = [
+    address.city + " Central",
+    address.city + " Market Road",
+    ...(rules?.stations ?? []),
+  ];
   if (user && user.role !== "customer")
     return <Link href="/login">Switch to a customer account to shop</Link>;
   if (!cart.length && !busy)
@@ -97,7 +101,11 @@ export default function Checkout() {
       !address.city.trim()
     )
       return warn("Enter a Nigerian phone number and complete your address.");
-    if (payment === "Pay on delivery" && totals.total > 200000) pay("Card");
+    if (
+      payment === "Pay on delivery" &&
+      totals.total > (rules?.podLimit ?? 200000)
+    )
+      pay("Card");
     if (step < 3) {
       next(step + 1);
       window.scrollTo(0, 0);
@@ -265,7 +273,8 @@ export default function Checkout() {
                     name="method"
                     disabled={
                       (m === "Wallet" && !person.wallet) ||
-                      (m === "Pay on delivery" && totals.total > 200000)
+                      (m === "Pay on delivery" &&
+                        totals.total > (rules?.podLimit ?? 200000))
                     }
                     checked={payment === m}
                     onChange={() => pay(m)}
@@ -274,7 +283,8 @@ export default function Checkout() {
                   {m === "Wallet"
                     ? " · " + money(person.wallet)
                     : m === "Pay on delivery"
-                      ? " · max ₦200,000"
+                      ? " · max ₦" +
+                        (rules?.podLimit ?? 200000).toLocaleString("en-NG")
                       : ""}
                 </label>
               ))}
@@ -328,7 +338,7 @@ export default function Checkout() {
           )}
           <p id="checkout-error" role="alert">
             {error ||
-              voucherError(voucher, totals.subtotal, person) ||
+              voucherError(voucher, totals.subtotal, person, cart, products) ||
               (noStock && !busy ? "Review availability in your cart." : "")}
           </p>
           <div className="toolbar">
@@ -349,7 +359,7 @@ export default function Checkout() {
               disabled={
                 busy ||
                 noStock ||
-                !!voucherError(voucher, totals.subtotal, person)
+                !!voucherError(voucher, totals.subtotal, person, cart, products)
               }
             >
               {busy
@@ -375,6 +385,16 @@ export default function Checkout() {
             </div>
           ))}
           <Breakdown totals={totals} />
+          <p>Delivery by {rules?.partner || "Kasuwa Express"}</p>
+          <small>
+            Prices include {rules?.vat ?? 7.5}% demo VAT ·{" "}
+            {money(
+              Math.round(
+                ((totals.subtotal - totals.discount) * (rules?.vat ?? 7.5)) /
+                  (100 + (rules?.vat ?? 7.5)),
+              ),
+            )}
+          </small>
           <Link href="/cart">Review cart</Link>
         </aside>
       </div>

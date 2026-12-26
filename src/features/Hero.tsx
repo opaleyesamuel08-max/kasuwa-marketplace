@@ -7,16 +7,13 @@ import {
   ChevronRight,
   Pause,
   Play,
-  Headphones,
-  Store,
+  ArrowUpRight,
 } from "lucide-react";
-import { Departments } from "@/components/layout/CategoryNav";
-import { useShop } from "@/stores/shop";
 const slides = [
   [
-    "Tech deals",
-    "Upgrade your\nsound.",
-    "Save up to 50% on wireless audio",
+    "The audio edit",
+    "Turn it\nup loud.",
+    "Wireless headphones",
     "electronics",
   ],
   [
@@ -49,7 +46,7 @@ export default function Hero() {
   const [current, set] = useState(0),
     [pause, stop] = useState(false),
     [hover, hold] = useState(false);
-  const { open } = useShop();
+
   useEffect(() => {
     stop(matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
@@ -63,12 +60,11 @@ export default function Hero() {
   }, [api]);
   useEffect(() => {
     if (!api || pause || hover) return;
-    const t = setInterval(() => api.scrollNext(), 5000);
+    const t = setInterval(() => api.scrollNext(), 8000);
     return () => clearInterval(t);
   }, [api, hover, pause]);
   return (
     <section className="lead">
-      <Departments />
       <div
         className="hero"
         aria-label="Promotions"
@@ -85,16 +81,30 @@ export default function Hero() {
                 className={"slide theme" + i}
                 aria-hidden={current !== i}
               >
-                <Image
-                  src={"/images/hero-" + i + ".webp"}
-                  alt=""
-                  fill
-                  sizes="(max-width: 930px) 100vw, 800px"
-                  priority={!i}
-                />
+                {i === 0 ? (
+                  <figure className="soundArt" aria-hidden="true">
+                    <Image
+                      src="/images/item-1.webp"
+                      alt=""
+                      fill
+                      priority
+                      sizes="(max-width:700px) 55vw, 440px"
+                    />
+                  </figure>
+                ) : (
+                  <Image
+                    src={"/images/hero-" + i + ".webp"}
+                    alt=""
+                    fill
+                    sizes="(max-width: 930px) 100vw, 800px"
+                  />
+                )}
                 <div>
                   <small>{tag}</small>
-                  <h2>{title}</h2>
+                  <h2>
+                    {title.split("\n")[0]}
+                    <span>{title.split("\n")[1]}</span>
+                  </h2>
                   <p>{copy}</p>
                   <Link
                     tabIndex={current === i ? 0 : -1}
@@ -132,19 +142,31 @@ export default function Hero() {
           </button>
         </div>
       </div>
-      <aside>
-        <button onClick={() => open("Call to order")}>
-          <Headphones />
-          <strong>Call to order</strong>
-          <span>Get shopping help</span>
-          <b>Talk to us →</b>
-        </button>
-        <Link href="/sell">
-          <Store />
-          <strong>Sell on Kasuwa</strong>
-          <span>Reach more shoppers</span>
-          <b>Get started →</b>
-        </Link>
+      <aside className="edits">
+        {(
+          [
+            ["Style picks", "Sneaker", "season", "fashion/sneakers", 20],
+            ["Home edit", "Cosy", "corners", "home-office", 6],
+          ] as const
+        ).map(([tag, a, b, cat, id]) => (
+          <Link href={"/c/" + cat} key={cat}>
+            <Image
+              src={"/images/item-" + id + ".webp"}
+              width={250}
+              height={250}
+              alt=""
+            />
+            <small>{tag}</small>
+            <strong>
+              {a}
+              <br />
+              {b}
+            </strong>
+            <span>
+              <ArrowUpRight size={18} />
+            </span>
+          </Link>
+        ))}
       </aside>
     </section>
   );

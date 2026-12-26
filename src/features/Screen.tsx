@@ -7,6 +7,7 @@ import { productPath, useCatalogue } from "@/api/catalogue";
 import { useShop } from "@/stores/shop";
 import { formatNaira, slug } from "@/lib/format";
 import { Rail, Stores } from "@/components/commerce/Products";
+import { Copy } from "./Editors";
 import Missing from "@/app/not-found";
 import Catalogue, { Flash } from "./Catalogue";
 import Detail from "./Detail";
@@ -94,10 +95,23 @@ const topics: Record<string, string> = {
   vouchers: "Enter KASUWA10 in the cart on purchases of at least ₦5,000.",
 };
 export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
-  const { products, categories, sellers, brands } = useCatalogue();
+  const {
+    products,
+    categories,
+    sellers,
+    brands,
+    rules,
+    content = [],
+  } = useCatalogue();
   const { toggle, following, open, tell } = useShop();
   const [query, set] = useState("");
-  const tab = useSearchParams().get("tab") || "Home";
+  const params = useSearchParams();
+  const tab = params.get("tab") || "Home",
+    leaf = params.get("group");
+  if (area === "checkout" && !id && rules?.maintenance)
+    return (
+      <section className="panel">Checkout paused for maintenance.</section>
+    );
   if (area === "cart")
     return (
       <>
@@ -125,7 +139,14 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
     return (
       <>
         <div className="chips">
+          {c.description && <p>{c.description}</p>}
           <Link href={"/c/" + id}>All {c.name}</Link>
+          {name &&
+            c.children?.[name]?.map((x) => (
+              <Link key={x} href={"?group=" + encodeURIComponent(x)}>
+                {x}
+              </Link>
+            ))}
           {c.subs.map((s) => (
             <Link key={s} href={"/c/" + id + "/" + slug(s)}>
               {s}
@@ -133,9 +154,12 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
           ))}
         </div>
         <Catalogue
-          title={name || c.name}
+          title={leaf || name || c.name}
           base={products.filter(
-            (p) => p.category === id && (!name || p.sub === name),
+            (p) =>
+              p.category === id &&
+              (!name || p.sub === name) &&
+              (!leaf || p.leaf === leaf),
           )}
         />
       </>
@@ -174,13 +198,51 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
     const items = products.filter((p) =>
       area === "brand" ? p.brand === brand : p.seller === id,
     );
-    const s = sellers.find((x) => x.slug === items[0]?.seller);
+    const info = brand ? rules?.brandProfiles?.[brand] : undefined;
+    const s = sellers.find(
+      (x) => x.slug === (brand ? info?.store || items[0]?.seller : id),
+    );
     if (!s) return <Missing />;
     return (
       <>
+        {!brand && s.banner && (
+          <div
+            style={{
+              height: 150,
+              background: "center / cover url(" + s.banner + ")",
+            }}
+          />
+        )}
         <section className="strip">
           <div>
-            <h1>{brand || s.storeName}</h1>
+            <h1>
+              {!brand && s.logo && (
+                <span
+                  style={{
+                    display: "inline-block",
+                    width: 48,
+                    height: 48,
+                    background: "center / cover url(" + s.logo + ")",
+                  }}
+                />
+              )}
+              {info?.logo && (
+                <Image
+                  unoptimized
+                  src={info.logo}
+                  alt={brand || ""}
+                  width={70}
+                  height={70}
+                />
+              )}
+              {brand || s.storeName}
+            </h1>
+            {!brand && (
+              <p>
+                {s.description} {s.hours} {s.contact}
+              </p>
+            )}
+            {info?.description && <p>{info.description}</p>}
             {brand ? (
               <Link href={"/store/" + s.slug}>Visit {s.storeName} →</Link>
             ) : (
@@ -208,10 +270,28 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
             ))}
           </div>
         )}
+        {!brand &&
+          tab === "Home" &&
+          s.sections?.map((section) => (
+            <Rail
+              key={section}
+              title={section}
+              items={[...items]
+                .sort((a, b) =>
+                  section === "Popular"
+                    ? b.sales - a.sales
+                    : section === "New arrivals"
+                      ? a.daysOld - b.daysOld
+                      : b.rating - a.rating,
+                )
+                .slice(0, 8)}
+            />
+          ))}
         {tab === "About" ? (
           <p>
             Based in {s.city}, Nigeria · {s.storeName} specialises in{" "}
-            {items[0].category}. Orders dispatch in 24 hours.
+            {items[0]?.category || "local goods"}.{" "}
+            {s.shipping || "Orders dispatch in 24 hours."} {s.policy}
           </p>
         ) : tab === "Reviews" ? (
           <p>
@@ -256,12 +336,9 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
         <blockquote>
           “My shop now reaches customers outside Kano.” — Amina (sample)
         </blockquote>
-        <button
-          className="action"
-          onClick={() => tell("Merchant onboarding arrives in Phase 3")}
-        >
+        <Link className="action" href="/seller/onboarding">
           Start selling
-        </button>
+        </Link>
       </section>
     );
   if (area === "help") {
@@ -269,6 +346,18 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
     return (
       <section className="blockBox p-6 space-y-4">
         <h1>Help centre</h1>
+        {content
+          .filter(
+            (c) =>
+              c.kind === "FAQ" &&
+              (c.title + c.target).toLowerCase().includes(query),
+          )
+          .map((c) => (
+            <details key={c.id}>
+              <summary>{c.title}</summary>
+              <Copy text={c.target} />
+            </details>
+          ))}
         <input
           placeholder="Search help"
           aria-label="Search help"
@@ -321,7 +410,14 @@ export default function Screen({ path: [area, id, sub] }: { path: string[] }) {
   return (
     <section className="blockBox p-6 space-y-4">
       <h1 className="capitalize">{area.replaceAll("-", " ")}</h1>
-      <p>{pages[area]}</p>
+      <Copy
+        text={
+          content.find((c) => c.kind === "Page" && slug(c.title) === area)
+            ?.target ||
+          pages[area] ||
+          ""
+        }
+      />
       <Link href="/">Back to shopping →</Link>
     </section>
   );

@@ -1,0 +1,317 @@
+﻿.ops {
+  --paper: white;
+  --line: #dae1ef;
+  --ink: #111827;
+  display: flex;
+  min-height: 100vh;
+  background: #f4f6fa;
+  color: var(--ink);
+  font-size: 14px;
+}
+.ops.night {
+  --paper: #12264b;
+  --ink: white;
+  --line: #405376;
+  background: #081731;
+  color-scheme: dark;
+}
+.ops aside {
+  width: 225px;
+  background: #071d49;
+  color: white;
+  flex: none;
+  padding: 20px 14px;
+}
+.ops aside a,
+.ops aside button {
+  display: block;
+  padding: 11px 14px;
+  border-radius: 9px;
+  text-transform: capitalize;
+  margin-bottom: 3px;
+}
+.ops aside button {
+  font-weight: 800;
+  font-size: 21px;
+  margin-bottom: 24px;
+}
+.ops aside small {
+  margin-right: 10px;
+  color: #abbfde;
+}
+.ops aside b,
+.ops aside a[aria-current] small {
+  color: #ffd600;
+}
+.ops aside a:hover,
+.ops aside a[aria-current] {
+  background: #1646b8;
+}
+.ops .desk {
+  flex: 1;
+  min-width: 0;
+}
+.ops header,
+.ops .filters,
+.ops form,
+.ops .record,
+.ops summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ops header {
+  background: var(--paper);
+  padding: 14px 3%;
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.ops header article {
+  position: absolute;
+  right: 10%;
+  top: 90%;
+  z-index: 4;
+  max-width: 300px;
+}
+.ops header input,
+.ops .filters > input,
+.ops .record details,
+.ops summary b {
+  flex: 1;
+  min-width: 0;
+}
+.ops input,
+.ops select,
+.ops .filters button,
+.ops form button {
+  padding: 9px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  max-width: 100%;
+}
+.ops button,
+.ops summary {
+  cursor: pointer;
+}
+.ops button:disabled {
+  opacity: 0.45;
+}
+.ops section {
+  padding: 28px 4%;
+  max-width: 1480px;
+  margin: auto;
+}
+.ops h1 {
+  font-size: 30px;
+  font-weight: 800;
+  text-transform: capitalize;
+  margin: 5px 0 20px;
+}
+.ops h2 {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.ops article {
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ops article a,
+.ops p {
+  display: block;
+  padding: 7px 0;
+}
+.ops .metrics,
+.ops .charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.ops .charts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+}
+.ops strong {
+  display: block;
+  font-size: 23px;
+  font-weight: 800;
+  margin-top: 6px;
+}
+.ops .metrics article:first-child {
+  background: #071d49;
+  color: white;
+  border-bottom: 4px solid #ffd600;
+}
+.ops .filters,
+.ops form {
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.ops .filters button,
+.ops form button {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  background: #1646b8;
+  color: white;
+}
+.ops form label {
+  display: grid;
+  gap: 5px;
+  text-transform: capitalize;
+  max-width: 100%;
+}
+.ops em {
+  background: #e4edff;
+  color: #1646b8;
+  padding: 5px 11px;
+  font-style: normal;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.ops .record {
+  margin-bottom: 6px;
+  padding: 14px 18px;
+}
+.ops .record summary:before {
+  content: "＋";
+  color: #6880ae;
+}
+.ops .record img {
+  display: inline-block;
+  margin: 12px;
+}
+@media (min-width: 801px) {
+  .ops.mini aside {
+    width: 82px;
+  }
+  .ops.mini aside span,
+  .ops.mini aside button {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .ops aside {
+    display: none;
+  }
+  .ops.opened aside {
+    display: block;
+    position: fixed;
+    inset: 0 auto 0 0;
+    overflow: auto;
+    z-index: 10;
+    box-shadow: 0 0 0 100vw #071d4966;
+  }
+  .ops header {
+    gap: 6px;
+  }
+  .ops header a {
+    font-size: 10px;
+    max-width: 60px;
+  }
+  .ops summary {
+    flex-wrap: wrap;
+  }
+  .ops summary small {
+    order: 3;
+    width: 100%;
+  }
+  .ops .metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .ops strong {
+    font-size: 18px;
+  }
+  .ops .metrics article {
+    padding: 12px;
+  }
+}
+.ops aside {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+}
+.ops aside a {
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+}
+.ops header details:last-child summary {
+  max-width: 160px;
+}
+.ops header article button,
+.ops header article a {
+  display: block;
+  padding: 8px;
+  text-align: left;
+}
+.ops .record details[open] > summary {
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.ops .record details[open] > summary:before {
+  content: "−";
+}
+.ops .record p b {
+  display: inline-block;
+  min-width: 130px;
+  text-transform: capitalize;
+}
+.ops .record form {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.ops .record form > div {
+  max-width: 100%;
+  min-width: 0;
+}
+.ops .record .bar {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.ops .record button[value="Reject"],
+.ops .record button[value="Suspend"],
+.ops .record button[value="Unpublish"] {
+  background: #ab2341;
+}
+.ops .record button[value="Approve"] {
+  background: #ffd600;
+  color: #071d49;
+}
+.ops .record input[type="checkbox"] {
+  accent-color: #1646b8;
+}
+.ops .record summary:hover {
+  color: #567edd;
+}
+.ops :focus-visible {
+  outline: 3px solid #507ce9;
+  outline-offset: 3px;
+}
+@media (max-width: 800px) {
+  .ops header details:last-child summary {
+    font-size: 11px;
+    max-width: 76px;
+  }
+  .ops header input {
+    width: 0;
+  }
+  .ops aside {
+    height: 100dvh;
+  }
+  .ops .record label {
+    overflow-wrap: anywhere;
+  }
+  .ops .record form input {
+    min-width: 0;
+    width: 100%;
+  }
+}

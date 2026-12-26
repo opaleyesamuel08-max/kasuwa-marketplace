@@ -1,13 +1,13 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { metadataFor, site } from "@/api/indexing";
-import { slug } from "@/lib/format";
+import { metadataFor, siteOrigin } from "@/api/indexing";
 import Screen from "@/features/Screen";
 import Loading from "../loading";
 type Props = { params: Promise<{ path: string[] }> };
 export async function generateMetadata({ params }: Props) {
   const { path } = await params;
   return {
+    metadataBase: new URL(await siteOrigin()),
     title: metadataFor(path).name + " | Kasuwa",
     openGraph: { images: [metadataFor(path).photo] },
     alternates: { canonical: "/" + path.join("/") },
@@ -15,13 +15,12 @@ export async function generateMetadata({ params }: Props) {
 }
 export default async function Page({ params }: Props) {
   const { path } = await params;
-  const [area, , sub] = path;
-  const { p, c, name } = metadataFor(path);
-  if (
-    (area === "p" && !p) ||
-    (area === "c" && (!c || (sub && !c.subs.some((s) => slug(s) === sub))))
-  )
+  const [area] = path;
+  const { p, name } = metadataFor(path);
+  // Browser-managed categories and subcategories are checked in Screen.
+  if (area === "p" && !p && !/-m-[a-f0-9-]{36}$/.test(path[1] || ""))
     notFound();
+  const site = await siteOrigin();
   const url = site + "/" + path.join("/");
   const schema = [
     {

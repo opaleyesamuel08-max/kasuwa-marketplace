@@ -52,7 +52,7 @@ export function Departments({ drawer = false }: { drawer?: boolean }) {
     >
       <div>
         {categories.map((c, i) => {
-          const Icon = icons[i];
+          const Icon = icons[i] ?? ShoppingBasket;
           return (
             <Link
               key={c.slug}

@@ -1,6 +1,7 @@
-import { index, site } from "@/api/indexing";
+import { index, siteOrigin } from "@/api/indexing";
 import { slug } from "@/lib/format";
-export default function sitemap() {
+export default async function sitemap() {
+  const site = await siteOrigin();
   return [
     "/",
     "/deals",

@@ -29,12 +29,14 @@ export const roles = (role: string) =>
 function check(ok: unknown, message: string): asserts ok {
   if (!ok) throw Error(message);
 }
-function active(owner: string) {
+export function active(owner: string) {
   const stored =
     JSON.parse(localStorage.getItem("kasuwa-shop") || "null")?.state?.owner ??
     "guest";
   check(
-    owner === stored && owner === useShop.getState().owner,
+    !readMarket().disabled?.includes(owner) &&
+      owner === stored &&
+      owner === useShop.getState().owner,
     "Your account changed. Reload this page.",
   );
 }
@@ -46,9 +48,32 @@ function guestId() {
   }
   return "guest-" + token;
 }
+export function ask(
+  owner: string,
+  product: string,
+  seller: string,
+  text: string,
+) {
+  active(owner);
+  const db = readMarket();
+  check(
+    db.users[owner]?.role === "customer" && text.trim() && text.length <= 500,
+    "Enter a question",
+  );
+  (db.questions ??= []).push({
+    id: id(),
+    buyer: owner,
+    product,
+    seller,
+    text: text.trim(),
+  });
+  writeMarket(db);
+}
 function snapshot(owner: string) {
   const db = readMarket(),
-    user: User | undefined = db.users[owner];
+    user: User | undefined = db.disabled?.includes(owner)
+      ? undefined
+      : db.users[owner];
   const customer = user?.role === "customer";
   const identity = customer ? owner : owner === "guest" ? guestId() : "";
   return {
@@ -84,6 +109,7 @@ export function useMarket() {
   }
   function switchTo(next: string) {
     cache.removeQueries({ queryKey: ["market"] });
+    cache.removeQueries({ queryKey: ["merchant"] });
     useShop.getState().switchOwner(next);
   }
   function cancel(number: string, reason: string, refund: string) {
@@ -97,13 +123,19 @@ export function useMarket() {
     if (
       !order ||
       !["Placed", "Confirmed", "Packed"].includes(stage(order)) ||
+      Object.values(order.shipments || {}).some(
+        (x) =>
+          !["Placed", "Confirmed", "Packed"].includes(x.events.at(-1)!.stage),
+      ) ||
       !reason
     )
       return false;
+    for (const part of Object.values(order.shipments || {}))
+      part.events.push({ stage: "Cancelled", at: Date.now() });
     order.cancellation = { reason, refund };
     order.events.push({ stage: "Cancelled", at: Date.now() });
     for (const l of order.lines)
-      db.sold[l.sku] = Math.max(0, (db.sold[l.sku] || 0) - l.quantity);
+      db.sold[l.sku] = (db.sold[l.sku] || 0) - l.quantity;
     const p = db.profiles[owner];
     if (p) {
       const amount =
@@ -129,12 +161,20 @@ export function useMarket() {
     if (
       !o ||
       !returnable(o) ||
-      !o.lines.some((l) => l.sku === input.sku) ||
+      !o.lines.some(
+        (l) =>
+          l.sku === input.sku &&
+          o.shipments?.[l.seller]?.events.at(-1)?.stage !== "Cancelled",
+      ) ||
       db.returns.some((x) => x.order === input.order && x.sku === input.sku)
     )
       return false;
     db.returns.unshift({
       ...input,
+      history: [],
+      partial: undefined,
+      resolved: false,
+      requestedAt: Date.now(),
       id: id(),
       customerId: owner,
       status: "Requested",
@@ -143,12 +183,47 @@ export function useMarket() {
     save(db);
     return true;
   }
+  function respond(request: string, message: string) {
+    active(owner);
+    const db = readMarket(),
+      r = db.returns.find((x) => x.id === request && x.customerId === owner);
+    check(
+      r &&
+        message.trim() &&
+        ["Rejected", "Information requested", "Disputed"].includes(r.status) &&
+        !(
+          r.status === "Rejected" &&
+          r.history?.some((h) => h.status === "Disputed")
+        ),
+      "Response unavailable",
+    );
+    check(!r.resolved, "Case closed");
+    if (r.status === "Rejected") r.status = "Disputed";
+    (r.history ??= []).push({
+      status: r.status,
+      at: Date.now(),
+      message: "Buyer · " + message,
+    });
+    const seller = db.orders
+      .find((o) => o.number === r.order)
+      ?.lines.find((l) => l.sku === r.sku)?.seller;
+    db.business?.shops
+      .find((s) => s.slug === seller)
+      ?.log.unshift({
+        at: Date.now(),
+        actor: owner,
+        detail: r.order + " · " + message,
+      });
+    save(db);
+  }
   async function place(input: Checkout) {
     const { currentCatalogue } = await import("@/mocks/browser");
+    const { business, split } = await import("@/mocks/business");
     function commit() {
       active(owner);
       const db = readMarket(),
         customerId = owner === "guest" ? guestId() : owner;
+      check(!db.rules?.maintenance, "Checkout paused for maintenance");
       const existing = db.orders.find(
         (o) => o.requestId === input.requestId && o.customerId === customerId,
       );
@@ -170,7 +245,15 @@ export function useMarket() {
           address.name.trim(),
         "Check your delivery address.",
       );
-      check(delivery !== "Pickup" || station, "Choose a pickup station.");
+      check(
+        delivery !== "Pickup" ||
+          [
+            address.city + " Central",
+            address.city + " Market Road",
+            ...(db.rules?.stations ?? []),
+          ].includes(station),
+        "Choose a pickup station.",
+      );
       const person = db.profiles[owner];
       const totals = quote(
         cart,
@@ -180,11 +263,18 @@ export function useMarket() {
         voucher,
         person,
       );
-      const problem = voucherError(voucher, totals.subtotal, person);
+      const problem = voucherError(
+        voucher,
+        totals.subtotal,
+        person,
+        cart,
+        products,
+      );
       check(!problem, problem);
       check(
-        payment !== "Pay on delivery" || totals.total <= 200000,
-        "Pay on delivery is limited to ₦200,000.",
+        payment !== "Pay on delivery" ||
+          totals.total <= (db.rules?.podLimit ?? 200000),
+        "Pay on delivery exceeds the marketplace limit.",
       );
       check(
         payment !== "Wallet" || person?.wallet > 0,
@@ -193,12 +283,43 @@ export function useMarket() {
       const walletPaid =
         payment === "Wallet" ? Math.min(person.wallet, totals.total) : 0;
       const number = "KSW-" + id().slice(0, 13).toUpperCase();
+      const eligible = cart.filter((l) =>
+        products
+          .find((p) => p.id === l.productId)
+          ?.coupons?.some((c) => c.code === voucher),
+      );
+      let remaining = totals.discount,
+        base = eligible.reduce((n, l) => n + l.quantity * l.unitPrice, 0);
       const lines = cart.map((line) => {
         const product = products.find((p) => p.id === line.productId)!;
+        check(
+          product.saleLimit === undefined ||
+            cart
+              .filter((l) => l.productId === product.id)
+              .reduce((n, l) => n + l.quantity, 0) <= product.saleLimit,
+          "Campaign stock limit exceeded",
+        );
         const variant = product.variants.find((x) => x.sku === line.sku)!;
+        const value = line.unitPrice * line.quantity;
+        const reduction = eligible.includes(line)
+          ? Math.round((remaining * value) / base)
+          : 0;
+        if (eligible.includes(line)) {
+          remaining -= reduction;
+          base -= value;
+        }
         db.sold[line.sku] = (db.sold[line.sku] || 0) + line.quantity;
         return {
           ...line,
+          category: product.category,
+          rate:
+            business(db).shops.find((s) => s.slug === product.seller)?.rate ??
+            db.categories?.find((c) => c.slug === product.category)
+              ?.commission ??
+            db.rate ??
+            5,
+          campaign: product.campaign,
+          reduction,
           options: variant.options,
           image: variant.image,
           name: product.name,
@@ -208,6 +329,14 @@ export function useMarket() {
       const created = Date.now();
       const order: Order = {
         ...totals,
+        rates: Object.fromEntries(
+          lines.map((l) => [
+            l.seller,
+            business(db).shops.find((s) => s.slug === l.seller)?.rate ??
+              db.rate ??
+              5,
+          ]),
+        ),
         number,
         requestId: input.requestId,
         customerId,
@@ -221,6 +350,10 @@ export function useMarket() {
         walletPaid,
         events: [{ stage: "Placed", at: created }],
       };
+      if (
+        lines.some((l) => business(db).shops.some((s) => s.slug === l.seller))
+      )
+        split(order);
       db.orders.unshift(order);
       if (person) {
         if (walletPaid) credit(person, -walletPaid, "Order " + number);
@@ -250,12 +383,22 @@ export function useMarket() {
       ? navigator.locks.request("kasuwa-orders", commit)
       : commit();
   }
-  return { ...data, owner, edit, switchTo, place, cancel, requestReturn };
+  return {
+    ...data,
+    owner,
+    edit,
+    switchTo,
+    place,
+    cancel,
+    respond,
+    requestReturn,
+  };
 }
 export function returnable(o: Order) {
   return (
     stage(o) === "Delivered" &&
-    Date.now() - o.events[o.events.length - 1].at < 7 * 86400000
+    Date.now() - o.events[o.events.length - 1].at <
+      (readMarket().rules?.days ?? 7) * 86400000
   );
 }
 export function notify(p: Profile, label: string) {
@@ -272,10 +415,10 @@ export function track(number: string, phone: string) {
       phoneNumber(o.address.phone) === phoneNumber(phone),
   );
   if (!o) return null;
-  return { number: o.number, events: o.events };
+  return { number: o.number, events: o.events, shipments: o.shipments };
 }
 // Local-only verification for a teaching demo. Passwords never go into the persisted store.
-async function fingerprint(userId: string, password: string) {
+export async function fingerprint(userId: string, password: string) {
   const bytes = new TextEncoder().encode(userId + ":" + password);
   return Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
@@ -292,6 +435,7 @@ function lookup(value: string) {
 export async function login(value: string, password: string) {
   const u = lookup(value);
   check(u, "No demo account found.");
+  check(!readMarket().disabled?.includes(u.id), "Account suspended");
   const credentials = readMarket().credentials[u.id];
   const ok = credentials
     ? (await fingerprint(u.id, password)) === credentials
@@ -351,7 +495,7 @@ export function verify(otp: string) {
       !lookup(user.email) && !lookup(user.phone),
       "Account already registered.",
     );
-    db.users[user.id] = user;
+    db.users[user.id] = { ...user, joined: Date.now() };
     db.profiles[user.id] = profile();
   }
   db.credentials[user.id] = digest;

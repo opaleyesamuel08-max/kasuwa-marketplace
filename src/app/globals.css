@@ -2,6 +2,7 @@
 @import "../styles/store.css";
 @import "../styles/customer.css";
 @import "../styles/tokens.css";
+@import "../styles/refresh.css";
 
 @theme inline {
   --color-royal: var(--royal);

@@ -17,7 +17,7 @@ export default function Header() {
   const units = cart.reduce((sum, line) => sum + line.quantity, 0);
   return (
     <>
-      <header className="sticky top-0 z-30 bg-primary text-white">
+      <header className="storeHeader sticky top-0 z-30">
         <div className="container mast">
           <Logo />
           <button

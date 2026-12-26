@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { Truck, X } from "lucide-react";
 import { useShop } from "@/stores/shop";
 export default function AnnouncementBar() {
@@ -18,6 +19,13 @@ export default function AnnouncementBar() {
             ? "Free delivery above ₦25,000 in Lagos"
             : "Shop trusted sellers across Nigeria"}
         </span>
+        <button
+          className="hidden md:block"
+          onClick={() => open("Call to order")}
+        >
+          Call to order
+        </button>
+        <Link href="/sell">Sell on Kasuwa</Link>
         <button className="hidden md:block" onClick={() => open("Get the app")}>
           Get the app
         </button>

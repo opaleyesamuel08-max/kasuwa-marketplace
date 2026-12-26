@@ -1,3 +1,4 @@
+import Dialog from "@/components/ui/Dialog";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -56,10 +57,13 @@ export function Save({ id }: { id: string }) {
 export function Card({ p, move = false }: { p: Product; move?: boolean }) {
   const { add, update } = useShop.getState();
   const variant = p.variants.find((v) => v.stock);
-  function quickAdd() {
-    if (!variant) return;
+  const [preview, show] = useState(false);
+  const [sku, choose] = useState("");
+  const selected = p.variants.find((v) => v.sku === sku) || variant;
+  function quickAdd(chosen = variant) {
+    if (!chosen) return;
     const before = useShop.getState().cart;
-    add({ product: p, variant, quantity: 1 });
+    add({ product: p, variant: chosen, quantity: 1 });
     if (move && before !== useShop.getState().cart)
       update({ saved: useShop.getState().saved.filter((x) => x !== p.id) });
   }
@@ -117,10 +121,59 @@ export function Card({ p, move = false }: { p: Product; move?: boolean }) {
       <Save id={p.id} />
       {p.stock ? (
         <>
-          <Link className="optionLink" href={productPath(p) + "#options"}>
-            {Object.values(variant?.options || {}).join(" · ")} ▾
-          </Link>
-          <button className="buy compact" onClick={quickAdd}>
+          <button
+            className="optionLink"
+            aria-label={"Quick view " + p.name}
+            onClick={() => show(true)}
+          >
+            Quick view · {p.variants.length}{" "}
+            {p.variants.length === 1 ? "option" : "options"} ▾
+          </button>
+          {preview && selected && (
+            <Dialog title="Quick view" close={() => show(false)}>
+              <div className="quickLook">
+                <Image
+                  src={selected.image}
+                  width={180}
+                  height={180}
+                  alt={p.name}
+                />
+                <h3>{p.name}</h3>
+                <strong>{formatNaira(selected.price)}</strong>
+                <label>
+                  Choose an option
+                  <select
+                    value={selected.sku}
+                    onChange={(e) => choose(e.target.value)}
+                  >
+                    {p.variants.map((v) => (
+                      <option key={v.sku} value={v.sku} disabled={!v.stock}>
+                        {Object.values(v.options).join(" · ") || v.sku}
+                        {!v.stock ? " · Sold out" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <small>
+                  {selected.stock} available · {selected.sku}
+                </small>
+                <button
+                  className="buy"
+                  disabled={!selected.stock}
+                  onClick={() => {
+                    show(false);
+                    quickAdd(selected);
+                  }}
+                >
+                  Add to cart
+                </button>
+                <Link href={productPath(p) + "#options"}>
+                  View product details →
+                </Link>
+              </div>
+            </Dialog>
+          )}
+          <button className="buy compact" onClick={() => quickAdd()}>
             <ShoppingCart size={17} />
             {move ? "Move to cart" : "Add to cart"}
           </button>
@@ -153,7 +206,12 @@ export function Rail({
           {flash && <Zap fill="currentColor" />}
           {title}
         </h2>
-        {flash && <Countdown />}
+        {flash && (
+          <div className="dealClock">
+            <span>Ends in</span>
+            <Countdown />
+          </div>
+        )}
         {href && (
           <Link href={href}>
             See all <ChevronRight size={16} />

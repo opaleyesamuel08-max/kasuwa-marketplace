@@ -13,16 +13,49 @@ export const vouchers: Record<
   WELCOME: { min: 10000, label: "₦2,000 off", discount: () => 2000 },
   LOYAL500: { min: 2500, label: "₦500 loyalty reward", discount: () => 500 },
 };
+function deal(code: string, lines: CartLine[], products: Product[]) {
+  const matched = lines
+    .map((l) => ({
+      l,
+      c: products
+        .find((p) => p.id === l.productId)
+        ?.coupons?.find((x) => x.code === code),
+    }))
+    .filter((x) => x.c);
+  const eligible = matched.reduce(
+    (n, { l }) => n + l.quantity * l.unitPrice,
+    0,
+  );
+  const c = matched[0]?.c;
+  return c
+    ? {
+        min: c.min,
+        eligible,
+        discount: Math.min(
+          eligible,
+          c.kind === "Fixed" ? c.value : Math.round((eligible * c.value) / 100),
+        ),
+      }
+    : null;
+}
 export function voucherError(
   code: string,
   subtotal: number,
   profile?: Profile,
+  lines: CartLine[] = [],
+  products: Product[] = [],
 ) {
   if (!code) return "";
-  if (!Object.hasOwn(vouchers, code)) return "Unknown voucher";
+  const custom = deal(code, lines, products);
+  if (!custom && !Object.hasOwn(vouchers, code))
+    return "Unknown or ineligible voucher";
   if (profile?.used.includes(code)) return "Voucher already used";
   if (code === "LOYAL500" && !profile?.rewards.includes(code))
     return "Redeem points before using this voucher";
+  if (custom)
+    return custom.eligible < custom.min
+      ? "Minimum eligible spend ₦" + custom.min
+      : "";
   if (subtotal < vouchers[code].min)
     return "Minimum spend ₦" + vouchers[code].min.toLocaleString("en-NG");
   return "";
@@ -40,14 +73,28 @@ export function quote(
     lines.map((l) => products.find((p) => p.id === l.productId)?.seller),
   ).size;
   const discount =
-    code && !voucherError(code, subtotal, profile)
-      ? vouchers[code].discount(subtotal)
+    code && !voucherError(code, subtotal, profile, lines, products)
+      ? (deal(code, lines, products)?.discount ??
+        vouchers[code].discount(subtotal))
       : 0;
   const base = method === "Pickup" ? 650 : method === "Express" ? 3200 : 1500;
+  const rules = products[0]?.rules;
+  const supplements = new Map(
+    lines.map((l) => {
+      const p = products.find((x) => x.id === l.productId);
+      return [p?.seller, p?.regional?.[state] ?? 0];
+    }),
+  );
   const deliveryFee =
-    state === "Lagos" && subtotal >= 25000 && method !== "Express"
+    state === "Lagos" &&
+    subtotal >= (rules?.threshold ?? 25000) &&
+    method !== "Express"
       ? 0
-      : shipments * (base + (state === "Lagos" ? 0 : 1200));
+      : (method === "Pickup"
+          ? 0
+          : [...supplements.values()].reduce((n, v) => n + v, 0)) +
+        shipments *
+          (base + (rules?.zones?.[state] ?? (state === "Lagos" ? 0 : 1200)));
   return {
     subtotal,
     discount,

@@ -13,6 +13,7 @@ export type Selection = {
   quantity: number;
 };
 import { create } from "zustand";
+import { track } from "@/mocks/market";
 import { persist } from "zustand/middleware";
 type Lists = "saved" | "compare" | "following" | "votes" | "reminders";
 const initial = {
@@ -92,6 +93,7 @@ export const useShop = create<State>()(
           else cart.push(line);
         }
         set({ cart, panel: "Cart", notice: "" });
+        for (const item of items) track(item.product.id, "carts");
       },
       switchOwner: (owner) => {
         const prev = get();

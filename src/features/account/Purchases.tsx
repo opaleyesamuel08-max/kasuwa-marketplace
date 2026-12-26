@@ -1,3 +1,4 @@
+import { readMarket } from "@/mocks/market";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -80,6 +81,7 @@ export function History() {
   );
 }
 
+import { Upload } from "../merchant/Tools";
 function Preview() {
   const [file, set] = useState("");
   return (
@@ -109,13 +111,14 @@ function Preview() {
   );
 }
 export function Returns({ number }: { number?: string }) {
-  const { orders, returns, requestReturn } = useMarket();
+  const { orders, returns, respond, requestReturn } = useMarket();
   const router = useRouter();
   const [message, set] = useState("");
+  const [evidence, attach] = useState("");
   const eligible = orders.filter(returnable);
   const order = eligible.find((x) => x.number === number);
   if (number && !order)
-    return <p>Unavailable or outside the seven-day return window.</p>;
+    return <p>Unavailable or outside the configured return window.</p>;
   if (order) {
     const items = order.lines.filter(
       (l) => !returns.some((r) => r.sku === l.sku && r.order === number),
@@ -130,6 +133,7 @@ export function Returns({ number }: { number?: string }) {
           const get = (k: string) => String(data.get(k));
           const ok = requestReturn({
             order: order.number,
+            evidence,
             sku: get("sku"),
             reason: get("reason"),
             condition: get("condition"),
@@ -163,7 +167,16 @@ export function Returns({ number }: { number?: string }) {
             <option>Damaged</option>
           </select>
         </label>
-        <Preview />
+        <Upload label="Evidence photo" onImage={attach} />
+        {evidence && (
+          <Image
+            unoptimized
+            src={evidence}
+            alt="Evidence"
+            width={120}
+            height={100}
+          />
+        )}
         <label>
           Hand over
           <select name="method">
@@ -187,7 +200,10 @@ export function Returns({ number }: { number?: string }) {
     <>
       <section className="panel">
         <h2>Eligible deliveries</h2>
-        <p>Request a return within seven days of delivery.</p>
+        <p>
+          Request a return within {readMarket().rules?.days ?? 7} days of
+          delivery.
+        </p>
         {eligible.map((o) => (
           <Link key={o.number} href={"/account/returns/new/" + o.number}>
             Return an item · {o.number}
@@ -199,8 +215,32 @@ export function Returns({ number }: { number?: string }) {
         <div className="panel" key={r.id}>
           <h3>
             {r.order} · {r.status}
+            {!r.resolved &&
+              ["Rejected", "Disputed", "Information requested"].includes(
+                r.status,
+              ) &&
+              !(
+                r.status === "Rejected" &&
+                r.history?.some((h) => h.status === "Disputed")
+              ) && (
+                <button
+                  className="action"
+                  onClick={() => {
+                    const m = prompt("Enter your response");
+                    if (m?.trim()) respond(r.id, m);
+                  }}
+                >
+                  {r.status === "Rejected" ? "Open dispute" : "Respond"}
+                </button>
+              )}
           </h3>
           <p>
+            {r.history?.map((h, i) => (
+              <span className="block" key={i}>
+                {h.status} · {h.message}
+              </span>
+            ))}
+            {r.partial && <strong>Partial refund ₦{r.partial} </strong>}
             {r.sku} · {r.reason} · {r.method} · {r.refund}
           </p>
         </div>

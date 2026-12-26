@@ -30,7 +30,7 @@ A template is a family of products. A record is an individual listing in that fa
 ### Sign-in and permissions
 
 - Auth handles registration, password sign-in, the OTP step and demo password reset. Verification in progress is held in memory. Restart the form if you reload before verification.
-- Denied displays a 403 message with an account switch. RoleHome shows the access summary for a permitted merchant or administrator. Their full workspaces belong to future phases.
+- Denied displays a 403 message with an account switch. Admin.tsx renders the console. Read PHASE-4-REPORT.md for the role matrix and walkthrough. Seller routes use Center.
 - Dashboard checks that the active role is a customer before rendering account content. Its sidebar becomes a selector on phones. Content chooses a screen using the path. Overview shows totals and the latest delivery. Collection shows the wishlist or recent items.
 
 ### Customer tools
@@ -52,4 +52,35 @@ A template is a family of products. A record is an individual listing in that fa
 
 The approved revision supersedes the original green and orange palette. Use the navy and yellow tokens in src/styles/tokens.css and Tailwind aliases in src/app/globals.css. Shared account and shopping rules live in src/styles/customer.css. PHASE-1.md explains the original storefront code and the visual revision.
 
-Run npx tsc --noEmit, npm run lint and npm run build. After a successful build, npx playwright test starts an isolated production server on port 3197. The browser tests expect Microsoft Edge. Stop other processes writing to .next before building.
+Run npx tsc --noEmit, npm run lint and npm run build. After a successful build, npx playwright test starts an isolated production server on port 3197. The browser tests expect Microsoft Edge. Development uses .next and production uses build. Use one development process.
+
+## Merchant Center walkthrough
+
+Start at /login with store@demo.ng and demo123. The customer and seller sign in on the same origin so they share orders. Use the profile menu to change identities. See docs/TESTING.md for exercises.
+
+### Navigation and data
+
+- src/app/(seller)/seller/page.tsx and src/app/(seller)/seller/[...path]/page.tsx mount Center from src/features/merchant/Center.tsx. It reads the URL and selects a screen. Try collapsing the sidebar, selecting Adireya Plus Market, opening the notifications menu and changing theme. src/styles/merchant.css contains the responsive grid, mobile drawer, colour variables, table rules and print styles.
+- Center asks stores and view in src/api/merchant.ts what the active user can see. Role-based access control means that roles and granted permissions determine allowed actions. Hiding a button helps navigation. The command function independently checks identity, store membership and permission before writing. Test by signing in as staff and opening /seller/payouts.
+- Context and useStore in src/features/merchant/Tools.tsx pass the current shop snapshot and command runner down the component tree. TanStack Query keeps the most recent result in a cache. Invalidating it marks the result stale and requests current data for active subscribers. Try saving a new stock count and opening the product page. The current catalogue is read through src/mocks/browser.ts and projected by src/mocks/business.ts.
+- Table in Tools.tsx receives column names and rows. Pagination displays one slice of that array at a time. On Inventory, move to the next page and filter for low stock. Metrics turns a set of labels and numbers into cards. csv builds a local download from rows. Fields maps field names to labelled text controls.
+- Upload reads a local file and draws a smaller copy onto a canvas. Thumb previews it. No photo is sent to cloud storage. Try adding a photo you own, selecting it for a variant and removing the sample image.
+
+### Products and inventory
+
+- Products, Editor, Bulk and Inventory live in src/features/merchant/Products.tsx. CRUD means create, read, update and delete. Create a listing, find it in the list, edit its price and discard the draft. Published products can be archived and restored so earlier order history still makes sense.
+- Editor uses a dynamic form. Changing category changes the available subcategories and specifications. Enter a starting SKU and try generating Blue, Red with S, M. The four combinations get separate rows. Set stock and photos separately. The tab can recover a named form after ten seconds without changes. Explicit Save draft writes to the mock store. Submit for review checks required fields. A live product stays available during revision.
+- Bulk reads a CSV template, previews row errors and creates drafts. Open each draft to finish it. Inventory accepts several edited rows per save. A unit already promised to a customer is reserved. It has already been deducted. See src/lib/shipments.ts and src/mocks/market.ts for the event history and stock calculations.
+- src/types/merchant.ts describes commands and their inputs. A pending record remains outside the public product list until moderate in src/api/merchant.ts accepts it under an authorized reviewer. See the test in tests/merchant.spec.ts for a local example.
+
+### Fulfilment and reporting
+
+- Orders and Returns live in src/features/merchant/Orders.tsx. A transition is a permitted step from one state to another. Confirm a placed order, pack it and create a shipment. Each command supplies the previous state so replaying an older command fails. Only the current seller's lines appear. Customer tracking in src/features/Orders.tsx shows shipment progress. Return responses appear in src/features/account/Purchases.tsx.
+- Overview, Plot and Finance live in src/features/merchant/Reports.tsx. Overview filters orders by date, groups the results and passes those numbers into Recharts. Plot draws responsive bars and tooltips. Try comparing Today to 30 days at Adireya. No bars appear without orders. A product's sold units are counted from order lines.
+- Finance uses balances in src/mocks/business.ts. For a ₦10,000 merchandise sale without a refund, 5% commission is ₦500. The remaining ₦9,500 stays pending during the return period. Once settled, a simulated payout reduces the available amount. Download the ledger and compare it with the order detail.
+
+### Managing a business
+
+- src/features/merchant/Business.tsx contains Onboarding, Branding, Preferences, Staff, Campaigns and Inbox. Onboarding saves progress locally without storing a clear-text password or OTP. Branding previews a logo and banner. Preferences publishes public fields to src/features/Screen.tsx. Save a description and visit the shop.
+- Staff lets the owner grant only selected actions to invited users. Try disabling a fictional staff account. Campaigns schedules a price reduction or checkout voucher. src/lib/pricing.ts calculates the eligible portion of the cart. Add a different seller's item to see why only part of a subtotal qualifies.
+- Inbox reads customer threads and reviews by shop. Send a question using the customer messages screen, reply as the owner and reopen messages as the customer. Public review replies are included in the MSW reviews response.

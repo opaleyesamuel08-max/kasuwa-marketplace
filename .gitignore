@@ -41,3 +41,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local credentials and tool output
+*.key
+*.p12
+*.pfx
+*.log
+*.local
+/blob-report/
+/playwright/.cache/

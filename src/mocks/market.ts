@@ -28,7 +28,8 @@ export function profile(): Profile {
     tickets: [],
   };
 }
-export const stage = (o: Order) => o.events[o.events.length - 1].stage;
+import { stage, sync } from "@/lib/shipments";
+export { stage };
 export function newMarket(): Market {
   const users: Record<string, User> = {},
     profiles: Record<string, Profile> = {};
@@ -123,17 +124,39 @@ export function readMarket(): Market {
         "Delivered",
       ];
       const hours = [1, 3, 8, 22, 24];
-      stages.forEach((next, i) => {
-        const at = order.created + hours[i] * 3600000;
-        if (Date.now() >= at && !order.events.some((e) => e.stage === next))
-          order.events.push({ stage: next, at });
-      });
+      const parts = order.shipments
+        ? Object.entries(order.shipments)
+            .filter(
+              ([key]) =>
+                !db.business?.shops.some((s) => s.owner && s.slug === key),
+            )
+            .map(([, part]) => part)
+        : [order];
+      for (const part of parts) {
+        if (part.events.at(-1)?.stage === "Cancelled") continue;
+        stages.forEach((next, i) => {
+          const at = order.created + hours[i] * 3600000;
+          if (Date.now() >= at && !part.events.some((e) => e.stage === next))
+            part.events.push({ stage: next, at });
+        });
+      }
+      if (order.shipments) sync(order);
     }
     return db;
   }
   const initial = newMarket();
   writeMarket(initial);
   return initial;
+}
+export function track(product: string, event: "views" | "carts") {
+  try {
+    const db = readMarket();
+    const counters = ((db.traffic ??= {})[product] ??= { views: 0, carts: 0 });
+    counters[event]++;
+    writeMarket(db);
+  } catch {
+    /* Analytics cannot block shopping when storage is full. */
+  }
 }
 export function writeMarket(data: Market) {
   localStorage.setItem(key, JSON.stringify(data));
@@ -151,7 +174,9 @@ export function inventory(base: Catalogue, sold: Market["sold"]) {
       return {
         ...p,
         variants,
-        images: galleryFor(first),
+        images: p.custom
+          ? [first.image, ...p.images.filter((x) => x !== first.image)]
+          : galleryFor(first),
         stock: first.stock,
         price: first.price,
         oldPrice: p.oldPrice

@@ -11,6 +11,7 @@ export type Address = {
   landmark: string;
 };
 export type User = {
+  joined?: number;
   id: string;
   name: string;
   email: string;
@@ -34,8 +35,17 @@ export type Totals = {
   deliveryFee: number;
   total: number;
 };
-export type Purchased = CartLine & { name: string; seller: string };
+export type Purchased = CartLine & {
+  rate?: number;
+  name: string;
+  seller: string;
+  category?: string;
+  campaign?: string;
+  reduction?: number;
+};
 export type Order = Totals & {
+  rates?: Record<string, number>;
+  shipments?: Record<string, import("./merchant").Shipment>;
   number: string;
   requestId: string;
   customerId: string;
@@ -51,6 +61,10 @@ export type Order = Totals & {
   cancellation?: { reason: string; refund: string };
 };
 export type ReturnRequest = {
+  evidence?: string;
+  requestedAt?: number;
+  partial?: number;
+  resolved?: boolean;
   id: string;
   customerId: string;
   order: string;
@@ -59,7 +73,10 @@ export type ReturnRequest = {
   condition: string;
   method: string;
   refund: string;
+  history?: { at: number; status: string; message: string }[];
   status:
+    | "Disputed"
+    | "Information requested"
     | "Requested"
     | "Approved"
     | "Picked up"
@@ -88,7 +105,53 @@ export type Profile = {
   threads: Record<string, string[]>;
   tickets: Ticket[];
 };
+export type Audit = {
+  failed?: boolean;
+  actor: string;
+  at: number;
+  area: string;
+  target: string;
+  action: string;
+  reason: string;
+  before: string;
+  after: string;
+};
 export type Market = {
+  broadcasts?: {
+    at: number;
+    channel: string;
+    audience: string;
+    message: string;
+  }[];
+  hiddenReviews?: string[];
+  questions?: {
+    id: string;
+    product: string;
+    buyer: string;
+    seller: string;
+    text: string;
+    answer?: string;
+  }[];
+  traffic?: Record<string, { views: number; carts: number }>;
+  applications?: {
+    id: string;
+    campaign: string;
+    product: string;
+    seller: string;
+    state: string;
+  }[];
+  blocked?: Record<string, string[]>;
+
+  audit?: Audit[];
+  disabled?: string[];
+  hidden?: string[];
+  flags?: string[];
+  categories?: import("./catalogue").Category[];
+  brands?: string[];
+  rules?: import("./catalogue").Rules;
+  content?: import("./catalogue").Content[];
+  rate?: number;
+  business?: import("./merchant").BusinessData;
   users: Record<string, User>;
   credentials: Record<string, string>;
   profiles: Record<string, Profile>;

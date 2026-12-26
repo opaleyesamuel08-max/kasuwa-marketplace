@@ -24,10 +24,12 @@ export default function Store({ children }: { children: ReactNode }) {
   const path = usePathname();
   const owner = useShop((s) => s.owner);
   const cache = useQueryClient();
+  const merchant = path === "/seller" || path.startsWith("/seller/");
   const simple = path.startsWith("/checkout");
   useEffect(() => {
     function changed(e: StorageEvent) {
       if (e.key === "kasuwa-market-v2") {
+        void cache.invalidateQueries({ queryKey: ["merchant"] });
         void cache.invalidateQueries({ queryKey: ["market", owner] });
         void cache.invalidateQueries({ queryKey: ["catalogue"] });
       }
@@ -82,7 +84,7 @@ export default function Store({ children }: { children: ReactNode }) {
       {offline && (
         <p role="status">You’re offline. Showing the last loaded catalogue.</p>
       )}
-      {simple ? (
+      {merchant ? null : simple ? (
         <header className="bg-primary text-white py-4">
           <div className="container toolbar">
             <Logo />
@@ -97,10 +99,14 @@ export default function Store({ children }: { children: ReactNode }) {
           <CategoryNav />
         </>
       )}
-      <main key={owner} className="container py-4 space-y-5" id="content">
+      <main
+        key={owner}
+        className={merchant ? "merchant" : "container py-4 space-y-5"}
+        id="content"
+      >
         {children}
       </main>
-      {!simple && <Footer />}
+      {!merchant && !simple && <Footer />}
       {notice && (
         <div className="toast" role="status">
           {notice}

@@ -14,11 +14,16 @@ import { Denied } from "./Auth";
 export function Timeline({
   order,
 }: {
-  order: Pick<Order, "number" | "events">;
+  order: Pick<Order, "number" | "events" | "shipments">;
 }) {
   return (
     <section className="panel">
       <h2>Tracking · {order.number}</h2>
+      {Object.entries(order.shipments || {}).map(([store, x]) => (
+        <p key={store}>
+          {store} · {x.events.at(-1)?.stage} {x.tracking} {x.reason}
+        </p>
+      ))}
       <ol className="timeline">
         {order.events.map((e) => (
           <li key={e.stage}>
@@ -142,43 +147,46 @@ export function OrderView({
           </div>
         </section>
         <Timeline order={o} />
-        {["Placed", "Packed", "Confirmed"].includes(stage(o)) && (
-          <form
-            className="panel flow"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (cancel(o.number, reason, refund))
-                tell("Order cancelled. Stock restored.");
-            }}
-          >
-            <label>
-              Cancellation reason
-              <select
-                required
-                value={reason}
-                onChange={(e) => set(e.target.value)}
-              >
-                <option value="">Choose a reason</option>
-                <option>Changed my mind</option>
-                <option>Wrong item</option>
-                <option>Wrong address</option>
-              </select>
-            </label>
-            {user && o.payment !== "Pay on delivery" && (
+        {["Placed", "Packed", "Confirmed"].includes(stage(o)) &&
+          Object.values(o.shipments || {}).every((x) =>
+            ["Placed", "Confirmed", "Packed"].includes(x.events.at(-1)!.stage),
+          ) && (
+            <form
+              className="panel flow"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (cancel(o.number, reason, refund))
+                  tell("Order cancelled. Stock restored.");
+              }}
+            >
               <label>
-                Refund to
-                <select value={refund} onChange={(e) => pick(e.target.value)}>
-                  <option>Original payment</option>
-                  <option>Wallet</option>
+                Cancellation reason
+                <select
+                  required
+                  value={reason}
+                  onChange={(e) => set(e.target.value)}
+                >
+                  <option value="">Choose a reason</option>
+                  <option>Changed my mind</option>
+                  <option>Wrong item</option>
+                  <option>Wrong address</option>
                 </select>
               </label>
-            )}
-            <label>
-              <input required type="checkbox" /> Confirm cancellation
-            </label>
-            <button className="action">Cancel order</button>
-          </form>
-        )}
+              {user && o.payment !== "Pay on delivery" && (
+                <label>
+                  Refund to
+                  <select value={refund} onChange={(e) => pick(e.target.value)}>
+                    <option>Original payment</option>
+                    <option>Wallet</option>
+                  </select>
+                </label>
+              )}
+              <label>
+                <input required type="checkbox" /> Confirm cancellation
+              </label>
+              <button className="action">Cancel order</button>
+            </form>
+          )}
       </div>
       <aside className="panel">
         <h2>{stage(o)}</h2>

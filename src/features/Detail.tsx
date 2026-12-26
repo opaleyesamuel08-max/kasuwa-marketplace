@@ -9,6 +9,9 @@ import { useCatalogue, getReviews, brandPath } from "@/api/catalogue";
 import { formatNaira, discount } from "@/lib/format";
 import type { Product } from "@/types/catalogue";
 import { Rail, Save, Price, Countdown } from "@/components/commerce/Products";
+import { Copy } from "./Editors";
+import { readMarket, track } from "@/mocks/market";
+import { useMarket, ask } from "@/api/market";
 import Dialog from "@/components/ui/Dialog";
 function Reviews({ p }: { p: Product }) {
   const { data, isError, refetch } = useQuery({
@@ -16,6 +19,8 @@ function Reviews({ p }: { p: Product }) {
     queryFn: () => getReviews(p.id),
   });
   const { votes, toggle, open } = useShop();
+  const { owner, user } = useMarket();
+  const [question, type] = useState("");
   const [star, set] = useState(""),
     [photos, photo] = useState(false),
     [verified, verify] = useState(false),
@@ -78,6 +83,7 @@ function Reviews({ p }: { p: Product }) {
           </b>{" "}
           {r.verified && "Verified purchase"}
           <p>{r.text}</p>
+          {r.reply && <p>Seller · {r.reply}</p>}
           {r.photo && (
             <Image src={p.images[0]} width={80} height={80} alt={p.name} />
           )}
@@ -94,7 +100,41 @@ function Reviews({ p }: { p: Product }) {
       <p>
         <b>Seller</b> · Yes, choose a pickup station in your city.
       </p>
-      <button onClick={() => open("Account")}>Sign in to ask a question</button>
+      {readMarket()
+        .questions?.filter(
+          (q) => q.product === p.id && (q.answer || q.buyer === owner),
+        )
+        .map((q) => (
+          <article key={q.id}>
+            <strong>{q.text}</strong>
+            <p>{q.answer || "Waiting for seller"}</p>
+          </article>
+        ))}
+      {user?.role === "customer" ? (
+        <form
+          className="chips"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (question.trim()) {
+              ask(owner, p.id, p.seller, question);
+              type("");
+            }
+          }}
+        >
+          <input
+            aria-label="Product question"
+            maxLength={500}
+            required
+            value={question}
+            onChange={(e) => type(e.target.value)}
+          />
+          <button>Ask seller</button>
+        </form>
+      ) : (
+        <button onClick={() => open("Account")}>
+          Sign in to ask a question
+        </button>
+      )}
     </section>
   );
 }
@@ -114,9 +154,11 @@ export default function Detail({ p }: { p: Product }) {
     [start, touch] = useState(0),
     [pickup, set] = useState(false);
   const router = useRouter();
-  const v = p.variants[index];
+  const v = p.variants[index] ?? p.variants[0];
   const { stock, price } = v;
-  const gallery = galleryFor(v);
+  const gallery = p.custom
+    ? [v.image, ...p.images.filter((x) => x !== v.image)]
+    : galleryFor(v);
   const chosen = { product: p, variant: v, quantity };
   const specs = { ...p.specs, ...v.options };
   const current = {
@@ -127,6 +169,15 @@ export default function Detail({ p }: { p: Product }) {
       : undefined,
   };
   const seller = sellers.find((s) => s.slug === p.seller)!;
+  useEffect(() => {
+    if (!p.seo) return;
+    const el = document.querySelector('meta[name="description"]');
+    const old = el?.getAttribute("content");
+    el?.setAttribute("content", p.seo);
+    return () => {
+      if (old) el?.setAttribute("content", old);
+    };
+  }, [p.seo]);
   const related = products.filter(
     (x) => x.category === p.category && x.family !== p.family && x.stock > 0,
   );
@@ -150,7 +201,7 @@ export default function Detail({ p }: { p: Product }) {
         ...useShop.getState().recent.filter((x) => x !== p.id),
       ].slice(0, 50),
     });
-    console.info("view_item", p.id);
+    track(p.id, "views");
   }, [p.id, update]);
   return (
     <>
@@ -178,7 +229,7 @@ export default function Detail({ p }: { p: Product }) {
               <Image
                 width={520}
                 height={520}
-                src={gallery[image]}
+                src={gallery[image] || gallery[0]}
                 alt={p.name + " " + Object.values(v.options).join(" ")}
 
                 priority
@@ -256,15 +307,21 @@ export default function Detail({ p }: { p: Product }) {
                         (x) =>
                           x.colour === colour && x.size === v.size && x.stock,
                       );
+                      const match =
+                        next >= 0 || !p.custom
+                          ? next
+                          : p.variants.findIndex(
+                              (x) => x.colour === colour && x.stock,
+                            );
                       const sample = p.variants.find(
                         (x) => x.colour === colour,
                       )!;
                       return (
                         <button
                           key={colour}
-                          disabled={next < 0}
+                          disabled={match < 0}
                           onClick={() => {
-                            choose(next);
+                            choose(match);
                             view(0);
                             count(1);
                           }}
@@ -304,6 +361,7 @@ export default function Detail({ p }: { p: Product }) {
                         }}
                       >
                         {x.size}
+                        {p.custom && x.options.RAM ? " · " + x.options.RAM : ""}
                       </button>
                     ),
                 )}
@@ -380,7 +438,9 @@ export default function Detail({ p }: { p: Product }) {
             )}{" "}
             · {date(0)} – {date(2)}
           </p>
-          <Link href="/returns-policy">Free returns within 7 days</Link>
+          <Link href="/returns-policy">
+            Free returns within {p.rules?.days ?? 7} days
+          </Link>
           <p>
             {p.category === "supermarket"
               ? "Freshness guarantee"
@@ -390,7 +450,15 @@ export default function Detail({ p }: { p: Product }) {
       </div>
       <section className="blockBox p-5 space-y-4">
         <h2>Description</h2>
-        <p>{p.description}</p>
+        <Copy text={p.description} />
+        {p.video?.startsWith("https://") && (
+          <video
+            controls
+            preload="none"
+            src={p.video}
+            aria-label="Product video"
+          />
+        )}
         <Image width={180} height={180} alt={p.name} src={v.image} />
         <h3>Key features</h3>
         <p>
@@ -442,7 +510,7 @@ export default function Detail({ p }: { p: Product }) {
               <Image
                 width={800}
                 height={800}
-                src={gallery[image]}
+                src={gallery[image] || gallery[0]}
                 alt={p.name}
               />
               <button onClick={() => view((image + 1) % 5)}>

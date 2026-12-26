@@ -1,12 +1,60 @@
+export type Rules = {
+  brandProfiles?: Record<
+    string,
+    { store: string; logo: string; description: string }
+  >;
+  partners?: string[];
+  home?: string[];
+  disabledSections?: string[];
+  maintenance?: boolean;
+  vat?: number;
+  name?: string;
+  podLimit?: number;
+  threshold?: number;
+  zones?: Record<string, number>;
+  stations?: string[];
+  partner?: string;
+  days?: number;
+  notifications?: boolean;
+  promotions?: boolean;
+};
+export type Content = {
+  image?: string;
+  mobile?: string;
+  cap?: number;
+  id: string;
+  kind: string;
+  title: string;
+  target: string;
+  start: string;
+  end: string;
+  value: number;
+  published: boolean;
+};
 export type Category = {
+  commission?: number;
+  children?: Record<string, string[]>;
+  attributes?: Record<string, string>;
+  hidden?: boolean;
+  description?: string;
+  attribute?: string;
+  option?: string;
   slug: string;
   name: string;
   image: number;
   subs: string[];
 };
 export type Seller = {
+  sections?: string[];
   slug: string;
   storeName: string;
+  logo?: string;
+  banner?: string;
+  description?: string;
+  hours?: string;
+  policy?: string;
+  contact?: string;
+  shipping?: string;
   isOfficial: boolean;
   followers: number;
   score: number;
@@ -14,6 +62,7 @@ export type Seller = {
   city: string;
 };
 export type Variant = {
+  regular?: number;
   options: Record<string, string>;
   sku: string;
   price: number;
@@ -23,7 +72,16 @@ export type Variant = {
   image: string;
 };
 export type Product = {
+  saleLimit?: number;
+  seo?: string;
+  video?: string;
+  leaf?: string;
+  regional?: Record<string, number>;
   family: string;
+  rules?: Rules;
+  custom?: boolean;
+  campaign?: string;
+  coupons?: import("./merchant").Promo[];
   id: string;
   slug: string;
   name: string;
@@ -47,6 +105,7 @@ export type Product = {
   description: string;
 };
 export type Review = {
+  reply?: string;
   name: string;
   score: number;
   text: string;
@@ -54,6 +113,8 @@ export type Review = {
   verified: boolean;
 };
 export type Catalogue = {
+  content?: Content[];
+  rules?: Rules;
   categories: Category[];
   sellers: Seller[];
   products: Product[];
